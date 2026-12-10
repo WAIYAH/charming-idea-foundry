@@ -27,15 +27,10 @@ import {
 } from "../../db/properties";
 import { findCaretakerOf } from "../../db/users";
 import { ApiError, forbidden, notFound, parseJson, parseQuery } from "../../http";
+import { isBot } from "../../util";
 import { cancelToursForTakenProperty } from "../../services/tours";
 import { requireRole } from "../middleware/auth";
 import type { AppBindings } from "../types";
-
-const BOT_PATTERN = /bot|crawler|spider|crawling|slurp|facebookexternalhit|whatsapp|preview/i;
-
-export function isBot(userAgent: string | undefined): boolean {
-  return !userAgent || BOT_PATTERN.test(userAgent);
-}
 
 /** The listing if this landlord owns it; 404 otherwise so ids can't be probed. */
 export async function ownedProperty(

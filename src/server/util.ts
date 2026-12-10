@@ -45,3 +45,10 @@ export function safeEqual(a: string, b: string): boolean {
   }
   return diff === 0;
 }
+
+const BOT_PATTERN = /bot|crawler|spider|crawling|slurp|facebookexternalhit|whatsapp|preview/i;
+
+/** Search engines and link previews shouldn't count as listing views. */
+export function isBot(userAgent: string | undefined): boolean {
+  return !userAgent || BOT_PATTERN.test(userAgent);
+}

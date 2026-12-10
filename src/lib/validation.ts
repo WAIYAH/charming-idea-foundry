@@ -47,7 +47,11 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Enter your password.").max(128),
 });
 
-const queryBool = z.enum(["true", "false", "1", "0"]).transform((v) => v === "true" || v === "1");
+// Query strings carry "true"/"1"; router search state and server-function calls carry booleans.
+const queryBool = z.union([
+  z.boolean(),
+  z.enum(["true", "false", "1", "0"]).transform((v) => v === "true" || v === "1"),
+]);
 
 /** Query-string filters for GET /api/properties (and the home page URL). */
 export const propertyFiltersSchema = z.object({

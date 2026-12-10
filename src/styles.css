@@ -45,6 +45,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-strong: var(--primary-strong);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -74,50 +75,60 @@
   --color-sunburst-soft: var(--sunburst-soft);
   --color-coral: var(--coral);
   --color-coral-soft: var(--coral-soft);
+  --color-coral-strong: var(--coral-strong);
   --color-emerald-soft: var(--emerald-soft);
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
+  /* 60% canvas: Warm Alabaster #F8FAFC background, white cards, #E2E8F0 borders */
   --radius: 1.125rem;
-  --background: oklch(0.986 0.005 247.9);
-  --foreground: oklch(0.24 0.026 255);
+  --background: oklch(0.984 0.003 247.9);
+  --foreground: oklch(0.208 0.04 265.8);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.026 255);
+  --card-foreground: oklch(0.208 0.04 265.8);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.026 255);
-  --primary: oklch(0.61 0.15 162);
-  --primary-foreground: oklch(0.99 0.004 150);
-  --secondary: oklch(0.952 0.018 160);
-  --secondary-foreground: oklch(0.34 0.075 162);
-  --muted: oklch(0.965 0.006 248);
-  --muted-foreground: oklch(0.54 0.024 254);
-  --accent: oklch(0.94 0.075 80);
-  --accent-foreground: oklch(0.35 0.09 68);
-  --destructive: oklch(0.64 0.22 18);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.91 0.014 247);
-  --input: oklch(0.91 0.014 247);
-  --ring: oklch(0.61 0.15 162);
-  --sunburst: oklch(0.75 0.17 70);
-  --sunburst-soft: oklch(0.96 0.055 82);
-  --coral: oklch(0.64 0.22 18);
-  --coral-soft: oklch(0.95 0.04 18);
-  --emerald-soft: oklch(0.95 0.035 162);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --popover-foreground: oklch(0.208 0.04 265.8);
+  /* 30% brand: Savannah Emerald #059669 for headers, active nav, trust badges, icons */
+  --primary: oklch(0.596 0.127 163.2);
+  --primary-foreground: oklch(1 0 0);
+  /* #047857: emerald for small text and text-bearing emerald fills (white on #059669 is
+     only 3.8:1, below WCAG AA for small text; this shade gives 5.5:1). */
+  --primary-strong: oklch(0.508 0.105 165.6);
+  --secondary: oklch(0.979 0.021 166.1);
+  --secondary-foreground: oklch(0.508 0.105 165.6);
+  --muted: oklch(0.968 0.007 247.9);
+  /* Slate-600 keeps secondary text above 7:1 on white and alabaster. */
+  --muted-foreground: oklch(0.446 0.037 257.3);
+  --accent: oklch(0.962 0.058 95.6);
+  --accent-foreground: oklch(0.208 0.04 265.8);
+  --destructive: oklch(0.514 0.198 16.9);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.929 0.013 255.5);
+  --input: oklch(0.929 0.013 255.5);
+  --ring: oklch(0.596 0.127 163.2);
+  /* 10% accents: Sunburst Amber #F59E0B for primary CTAs (with dark text, 7.9:1) */
+  --sunburst: oklch(0.769 0.165 70.1);
+  --sunburst-soft: oklch(0.962 0.058 95.6);
+  /* Electric Coral #F43F5E only for Taken / Hot Offer badges; #BE123C for their text. */
+  --coral: oklch(0.645 0.215 16.4);
+  --coral-strong: oklch(0.514 0.198 16.9);
+  --coral-soft: oklch(0.969 0.015 12.4);
+  --emerald-soft: oklch(0.979 0.021 166.1);
+  --chart-1: oklch(0.596 0.127 163.2);
+  --chart-2: oklch(0.769 0.165 70.1);
+  --chart-3: oklch(0.446 0.037 257.3);
+  --chart-4: oklch(0.645 0.215 16.4);
+  --chart-5: oklch(0.508 0.105 165.6);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.208 0.04 265.8);
+  --sidebar-primary: oklch(0.508 0.105 165.6);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.979 0.021 166.1);
+  --sidebar-accent-foreground: oklch(0.508 0.105 165.6);
+  --sidebar-border: oklch(0.929 0.013 255.5);
+  --sidebar-ring: oklch(0.596 0.127 163.2);
 }
 
 .dark {

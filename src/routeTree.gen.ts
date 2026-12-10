@@ -9,93 +9,322 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as RentalsEmbuNeighborhoodIndexRouteImport } from './routes/rentals.embu.$neighborhood.index'
-import { Route as RentalsEmbuNeighborhoodSlugRouteImport } from './routes/rentals.embu.$neighborhood.$slug'
+import { Route as PublicRouteImport } from './routes/_public'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as PublicIndexRouteImport } from './routes/_public.index'
+import { Route as PublicLoginRouteImport } from './routes/_public.login'
+import { Route as PublicRegisterRouteImport } from './routes/_public.register'
+import { Route as PublicRequestsRouteImport } from './routes/_public.requests'
+import { Route as PublicServicesRouteImport } from './routes/_public.services'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardAdminRouteImport } from './routes/dashboard.admin'
+import { Route as DashboardLandlordRouteImport } from './routes/dashboard.landlord'
+import { Route as DashboardTenantRouteImport } from './routes/dashboard.tenant'
+import { Route as PublicRentalsEmbuNeighborhoodIndexRouteImport } from './routes/_public.rentals.embu.$neighborhood.index'
+import { Route as PublicRentalsEmbuNeighborhoodSlugRouteImport } from './routes/_public.rentals.embu.$neighborhood.$slug'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const PublicRoute = PublicRouteImport.update({
+  id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RentalsEmbuNeighborhoodIndexRoute =
-  RentalsEmbuNeighborhoodIndexRouteImport.update({
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicLoginRoute = PublicLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicRegisterRoute = PublicRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicRequestsRoute = PublicRequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicServicesRoute = PublicServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
+  getParentRoute: () => PublicRoute,
+} as any)
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardAdminRoute = DashboardAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardLandlordRoute = DashboardLandlordRouteImport.update({
+  id: '/landlord',
+  path: '/landlord',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardTenantRoute = DashboardTenantRouteImport.update({
+  id: '/tenant',
+  path: '/tenant',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const PublicRentalsEmbuNeighborhoodIndexRoute =
+  PublicRentalsEmbuNeighborhoodIndexRouteImport.update({
     id: '/rentals/embu/$neighborhood/',
     path: '/rentals/embu/$neighborhood/',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => PublicRoute,
   } as any)
-const RentalsEmbuNeighborhoodSlugRoute =
-  RentalsEmbuNeighborhoodSlugRouteImport.update({
+const PublicRentalsEmbuNeighborhoodSlugRoute =
+  PublicRentalsEmbuNeighborhoodSlugRouteImport.update({
     id: '/rentals/embu/$neighborhood/$slug',
     path: '/rentals/embu/$neighborhood/$slug',
-    getParentRoute: () => rootRouteImport,
+    getParentRoute: () => PublicRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/rentals/embu/$neighborhood/$slug': typeof RentalsEmbuNeighborhoodSlugRoute
-  '/rentals/embu/$neighborhood/': typeof RentalsEmbuNeighborhoodIndexRoute
+  '/': typeof PublicIndexRoute
+  '/dashboard': typeof DashboardRouteWithChildren
+  '/login': typeof PublicLoginRoute
+  '/register': typeof PublicRegisterRoute
+  '/requests': typeof PublicRequestsRoute
+  '/services': typeof PublicServicesRoute
+  '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/landlord': typeof DashboardLandlordRoute
+  '/dashboard/tenant': typeof DashboardTenantRoute
+  '/dashboard/': typeof DashboardIndexRoute
+  '/rentals/embu/$neighborhood/$slug': typeof PublicRentalsEmbuNeighborhoodSlugRoute
+  '/rentals/embu/$neighborhood/': typeof PublicRentalsEmbuNeighborhoodIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/rentals/embu/$neighborhood/$slug': typeof RentalsEmbuNeighborhoodSlugRoute
-  '/rentals/embu/$neighborhood': typeof RentalsEmbuNeighborhoodIndexRoute
+  '/login': typeof PublicLoginRoute
+  '/register': typeof PublicRegisterRoute
+  '/requests': typeof PublicRequestsRoute
+  '/services': typeof PublicServicesRoute
+  '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/landlord': typeof DashboardLandlordRoute
+  '/dashboard/tenant': typeof DashboardTenantRoute
+  '/': typeof PublicIndexRoute
+  '/dashboard': typeof DashboardIndexRoute
+  '/rentals/embu/$neighborhood/$slug': typeof PublicRentalsEmbuNeighborhoodSlugRoute
+  '/rentals/embu/$neighborhood': typeof PublicRentalsEmbuNeighborhoodIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/rentals/embu/$neighborhood/$slug': typeof RentalsEmbuNeighborhoodSlugRoute
-  '/rentals/embu/$neighborhood/': typeof RentalsEmbuNeighborhoodIndexRoute
+  '/_public': typeof PublicRouteWithChildren
+  '/dashboard': typeof DashboardRouteWithChildren
+  '/_public/login': typeof PublicLoginRoute
+  '/_public/register': typeof PublicRegisterRoute
+  '/_public/requests': typeof PublicRequestsRoute
+  '/_public/services': typeof PublicServicesRoute
+  '/dashboard/admin': typeof DashboardAdminRoute
+  '/dashboard/landlord': typeof DashboardLandlordRoute
+  '/dashboard/tenant': typeof DashboardTenantRoute
+  '/_public/': typeof PublicIndexRoute
+  '/dashboard/': typeof DashboardIndexRoute
+  '/_public/rentals/embu/$neighborhood/$slug': typeof PublicRentalsEmbuNeighborhoodSlugRoute
+  '/_public/rentals/embu/$neighborhood/': typeof PublicRentalsEmbuNeighborhoodIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/rentals/embu/$neighborhood/$slug' | '/rentals/embu/$neighborhood/'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/rentals/embu/$neighborhood/$slug' | '/rentals/embu/$neighborhood'
-  id:
-    | '__root__'
     | '/'
+    | '/dashboard'
+    | '/login'
+    | '/register'
+    | '/requests'
+    | '/services'
+    | '/dashboard/admin'
+    | '/dashboard/landlord'
+    | '/dashboard/tenant'
+    | '/dashboard/'
     | '/rentals/embu/$neighborhood/$slug'
     | '/rentals/embu/$neighborhood/'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/login'
+    | '/register'
+    | '/requests'
+    | '/services'
+    | '/dashboard/admin'
+    | '/dashboard/landlord'
+    | '/dashboard/tenant'
+    | '/'
+    | '/dashboard'
+    | '/rentals/embu/$neighborhood/$slug'
+    | '/rentals/embu/$neighborhood'
+  id:
+    | '__root__'
+    | '/_public'
+    | '/dashboard'
+    | '/_public/login'
+    | '/_public/register'
+    | '/_public/requests'
+    | '/_public/services'
+    | '/dashboard/admin'
+    | '/dashboard/landlord'
+    | '/dashboard/tenant'
+    | '/_public/'
+    | '/dashboard/'
+    | '/_public/rentals/embu/$neighborhood/$slug'
+    | '/_public/rentals/embu/$neighborhood/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  RentalsEmbuNeighborhoodSlugRoute: typeof RentalsEmbuNeighborhoodSlugRoute
-  RentalsEmbuNeighborhoodIndexRoute: typeof RentalsEmbuNeighborhoodIndexRoute
+  PublicRoute: typeof PublicRouteWithChildren
+  DashboardRoute: typeof DashboardRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_public': {
+      id: '/_public'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_public/': {
+      id: '/_public/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRoute
     }
-    '/rentals/embu/$neighborhood/': {
-      id: '/rentals/embu/$neighborhood/'
+    '/_public/login': {
+      id: '/_public/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof PublicLoginRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/register': {
+      id: '/_public/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof PublicRegisterRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/requests': {
+      id: '/_public/requests'
+      path: '/requests'
+      fullPath: '/requests'
+      preLoaderRoute: typeof PublicRequestsRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/services': {
+      id: '/_public/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof PublicServicesRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/admin': {
+      id: '/dashboard/admin'
+      path: '/admin'
+      fullPath: '/dashboard/admin'
+      preLoaderRoute: typeof DashboardAdminRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/landlord': {
+      id: '/dashboard/landlord'
+      path: '/landlord'
+      fullPath: '/dashboard/landlord'
+      preLoaderRoute: typeof DashboardLandlordRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/tenant': {
+      id: '/dashboard/tenant'
+      path: '/tenant'
+      fullPath: '/dashboard/tenant'
+      preLoaderRoute: typeof DashboardTenantRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/_public/rentals/embu/$neighborhood/': {
+      id: '/_public/rentals/embu/$neighborhood/'
       path: '/rentals/embu/$neighborhood'
       fullPath: '/rentals/embu/$neighborhood/'
-      preLoaderRoute: typeof RentalsEmbuNeighborhoodIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicRentalsEmbuNeighborhoodIndexRouteImport
+      parentRoute: typeof PublicRoute
     }
-    '/rentals/embu/$neighborhood/$slug': {
-      id: '/rentals/embu/$neighborhood/$slug'
+    '/_public/rentals/embu/$neighborhood/$slug': {
+      id: '/_public/rentals/embu/$neighborhood/$slug'
       path: '/rentals/embu/$neighborhood/$slug'
       fullPath: '/rentals/embu/$neighborhood/$slug'
-      preLoaderRoute: typeof RentalsEmbuNeighborhoodSlugRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof PublicRentalsEmbuNeighborhoodSlugRouteImport
+      parentRoute: typeof PublicRoute
     }
   }
 }
 
+interface PublicRouteChildren {
+  PublicLoginRoute: typeof PublicLoginRoute
+  PublicRegisterRoute: typeof PublicRegisterRoute
+  PublicRequestsRoute: typeof PublicRequestsRoute
+  PublicServicesRoute: typeof PublicServicesRoute
+  PublicIndexRoute: typeof PublicIndexRoute
+  PublicRentalsEmbuNeighborhoodSlugRoute: typeof PublicRentalsEmbuNeighborhoodSlugRoute
+  PublicRentalsEmbuNeighborhoodIndexRoute: typeof PublicRentalsEmbuNeighborhoodIndexRoute
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicLoginRoute: PublicLoginRoute,
+  PublicRegisterRoute: PublicRegisterRoute,
+  PublicRequestsRoute: PublicRequestsRoute,
+  PublicServicesRoute: PublicServicesRoute,
+  PublicIndexRoute: PublicIndexRoute,
+  PublicRentalsEmbuNeighborhoodSlugRoute:
+    PublicRentalsEmbuNeighborhoodSlugRoute,
+  PublicRentalsEmbuNeighborhoodIndexRoute:
+    PublicRentalsEmbuNeighborhoodIndexRoute,
+}
+
+const PublicRouteWithChildren =
+  PublicRoute._addFileChildren(PublicRouteChildren)
+
+interface DashboardRouteChildren {
+  DashboardAdminRoute: typeof DashboardAdminRoute
+  DashboardLandlordRoute: typeof DashboardLandlordRoute
+  DashboardTenantRoute: typeof DashboardTenantRoute
+  DashboardIndexRoute: typeof DashboardIndexRoute
+}
+
+const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardAdminRoute: DashboardAdminRoute,
+  DashboardLandlordRoute: DashboardLandlordRoute,
+  DashboardTenantRoute: DashboardTenantRoute,
+  DashboardIndexRoute: DashboardIndexRoute,
+}
+
+const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
+  DashboardRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  RentalsEmbuNeighborhoodSlugRoute: RentalsEmbuNeighborhoodSlugRoute,
-  RentalsEmbuNeighborhoodIndexRoute: RentalsEmbuNeighborhoodIndexRoute,
+  PublicRoute: PublicRouteWithChildren,
+  DashboardRoute: DashboardRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
