@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, BadgeCheck, MapPin, ShieldCheck } from "lucide-r
 
 import { getNeighborhoodBySlug, listings } from "@/lib/marketplace";
 
-export const Route = createFileRoute("/rentals/embu/$neighborhood")({
+export const Route = createFileRoute("/rentals/embu/$neighborhood/")({
   loader: ({ params }) => {
     const neighborhood = getNeighborhoodBySlug(params.neighborhood);
     if (!neighborhood) throw notFound();
