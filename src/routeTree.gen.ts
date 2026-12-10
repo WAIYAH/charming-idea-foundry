@@ -10,33 +10,58 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as RentalsEmbuNeighborhoodRouteImport } from './routes/rentals.embu.$neighborhood'
+import { Route as RentalsEmbuNeighborhoodSlugRouteImport } from './routes/rentals.embu.$neighborhood.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RentalsEmbuNeighborhoodRoute = RentalsEmbuNeighborhoodRouteImport.update({
+  id: '/rentals/embu/$neighborhood',
+  path: '/rentals/embu/$neighborhood',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RentalsEmbuNeighborhoodSlugRoute =
+  RentalsEmbuNeighborhoodSlugRouteImport.update({
+    id: '/$slug',
+    path: '/$slug',
+    getParentRoute: () => RentalsEmbuNeighborhoodRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/rentals/embu/$neighborhood': typeof RentalsEmbuNeighborhoodRouteWithChildren
+  '/rentals/embu/$neighborhood/$slug': typeof RentalsEmbuNeighborhoodSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/rentals/embu/$neighborhood': typeof RentalsEmbuNeighborhoodRouteWithChildren
+  '/rentals/embu/$neighborhood/$slug': typeof RentalsEmbuNeighborhoodSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/rentals/embu/$neighborhood': typeof RentalsEmbuNeighborhoodRouteWithChildren
+  '/rentals/embu/$neighborhood/$slug': typeof RentalsEmbuNeighborhoodSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/rentals/embu/$neighborhood' | '/rentals/embu/$neighborhood/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/rentals/embu/$neighborhood' | '/rentals/embu/$neighborhood/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/rentals/embu/$neighborhood'
+    | '/rentals/embu/$neighborhood/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  RentalsEmbuNeighborhoodRoute: typeof RentalsEmbuNeighborhoodRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +73,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rentals/embu/$neighborhood': {
+      id: '/rentals/embu/$neighborhood'
+      path: '/rentals/embu/$neighborhood'
+      fullPath: '/rentals/embu/$neighborhood'
+      preLoaderRoute: typeof RentalsEmbuNeighborhoodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rentals/embu/$neighborhood/$slug': {
+      id: '/rentals/embu/$neighborhood/$slug'
+      path: '/$slug'
+      fullPath: '/rentals/embu/$neighborhood/$slug'
+      preLoaderRoute: typeof RentalsEmbuNeighborhoodSlugRouteImport
+      parentRoute: typeof RentalsEmbuNeighborhoodRoute
+    }
   }
 }
 
+interface RentalsEmbuNeighborhoodRouteChildren {
+  RentalsEmbuNeighborhoodSlugRoute: typeof RentalsEmbuNeighborhoodSlugRoute
+}
+
+const RentalsEmbuNeighborhoodRouteChildren: RentalsEmbuNeighborhoodRouteChildren =
+  {
+    RentalsEmbuNeighborhoodSlugRoute: RentalsEmbuNeighborhoodSlugRoute,
+  }
+
+const RentalsEmbuNeighborhoodRouteWithChildren =
+  RentalsEmbuNeighborhoodRoute._addFileChildren(
+    RentalsEmbuNeighborhoodRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  RentalsEmbuNeighborhoodRoute: RentalsEmbuNeighborhoodRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
