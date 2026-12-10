@@ -33,7 +33,12 @@ function toFieldErrors(error: z.ZodError): Record<string, string> {
 export function validate<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
   const result = schema.safeParse(input);
   if (!result.success) {
-    throw new ApiError(400, "VALIDATION_FAILED", "Please check the highlighted fields.", toFieldErrors(result.error));
+    throw new ApiError(
+      400,
+      "VALIDATION_FAILED",
+      "Please check the highlighted fields.",
+      toFieldErrors(result.error),
+    );
   }
   return result.data;
 }
@@ -48,6 +53,10 @@ export async function parseJson<T extends z.ZodType>(c: Context, schema: T): Pro
   return validate(schema, body);
 }
 
+/** Validates the query string; empty values (e.g. `max_rent=`) count as not set. */
 export function parseQuery<T extends z.ZodType>(c: Context, schema: T): z.output<T> {
-  return validate(schema, c.req.query());
+  const query = Object.fromEntries(
+    Object.entries(c.req.query()).filter(([, value]) => value !== ""),
+  );
+  return validate(schema, query);
 }

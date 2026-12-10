@@ -54,7 +54,14 @@ export const TOUR_TYPE_LABELS: Record<TourType, string> = {
 export const TOUR_STATUSES = ["pending", "confirmed", "completed", "cancelled"] as const;
 export type TourStatus = (typeof TOUR_STATUSES)[number];
 
-export const ESCROW_STATUSES = ["pending", "held", "released", "refunded", "disputed", "failed"] as const;
+export const ESCROW_STATUSES = [
+  "pending",
+  "held",
+  "released",
+  "refunded",
+  "disputed",
+  "failed",
+] as const;
 export type EscrowStatus = (typeof ESCROW_STATUSES)[number];
 export const ESCROW_STATUS_LABELS: Record<EscrowStatus, string> = {
   pending: "Awaiting M-Pesa payment",
@@ -261,7 +268,13 @@ export type LandlordOverview = {
   tours: TourView[];
   leads: LeadView[];
   matchingRequests: HousingRequestView[];
-  kpis: { listings: number; vacant: number; upcomingTours: number; leads30d: number; views: number };
+  kpis: {
+    listings: number;
+    vacant: number;
+    upcomingTours: number;
+    leads30d: number;
+    views: number;
+  };
 };
 
 export type FinanceTransaction = EscrowView & {
@@ -305,8 +318,18 @@ export type AdminReports = {
     openRequests: number;
   };
   neighborhoods: NeighborhoodStats[];
-  rentByType: { neighborhood: NeighborhoodSlug; houseType: HouseType; avgRentKes: number; listings: number }[];
-  rentTrend: { month: string; neighborhood: NeighborhoodSlug; avgRentKes: number; listings: number }[];
+  rentByType: {
+    neighborhood: NeighborhoodSlug;
+    houseType: HouseType;
+    avgRentKes: number;
+    listings: number;
+  }[];
+  rentTrend: {
+    month: string;
+    neighborhood: NeighborhoodSlug;
+    avgRentKes: number;
+    listings: number;
+  }[];
   escrow: {
     byStatus: Record<EscrowStatus, { count: number; amountKes: number }>;
     platformRevenueKes: number;
@@ -314,11 +337,24 @@ export type AdminReports = {
 };
 
 export type ModerationQueue = {
-  pendingUsers: { id: string; fullName: string; phone: string; role: Role; createdAt: string; listings: number }[];
+  pendingUsers: {
+    id: string;
+    fullName: string;
+    phone: string;
+    role: Role;
+    createdAt: string;
+    listings: number;
+  }[];
   pendingListings: (PropertySummary & { landlordName: string })[];
   openReports: {
     id: string;
-    property: { id: string; slug: string; title: string; neighborhood: NeighborhoodSlug; moderationStatus: ModerationStatus };
+    property: {
+      id: string;
+      slug: string;
+      title: string;
+      neighborhood: NeighborhoodSlug;
+      moderationStatus: ModerationStatus;
+    };
     reason: ReportReason;
     details: string;
     createdAt: string;
@@ -335,4 +371,6 @@ export type ModerationQueue = {
   }[];
 };
 
-export type ApiErrorBody = { error: { code: string; message: string; fields?: Record<string, string> } };
+export type ApiErrorBody = {
+  error: { code: string; message: string; fields?: Record<string, string> };
+};
