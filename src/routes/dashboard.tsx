@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { useDashboardNav } from "@/components/dashboard/use-dashboard-nav";
+import { CreditsBar } from "@/components/site/credits-bar";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { privateHead } from "@/lib/head";
 import { readSidebarOpen } from "@/lib/sidebar-state";
@@ -29,6 +30,9 @@ function DashboardLayout() {
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />
         </main>
+        <footer className="border-t border-border">
+          <CreditsBar className="max-w-6xl lg:px-8" />
+        </footer>
       </div>
     </SidebarProvider>
   );

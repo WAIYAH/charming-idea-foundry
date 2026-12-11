@@ -45,13 +45,13 @@ Safaricom.
 
 All use the password `CribDemo#2026`.
 
-| Role | Log in with | Notes |
-|---|---|---|
-| Admin | `admin@criblink.test` | Reports, moderation, disputes |
-| Landlord (verified) | `0700000101` | Mercy — 4 listings, caretaker Kevin |
-| Landlord (unverified) | `0700000104` | James — listings awaiting review |
-| Caretaker | `0700000201` | Kevin — can toggle vacancy and host tours |
-| Tenant | `0700000301` | Joyline — saved cribs, tours, requests |
+| Role                  | Log in with           | Notes                                     |
+| --------------------- | --------------------- | ----------------------------------------- |
+| Admin                 | `admin@criblink.test` | Reports, moderation, disputes             |
+| Landlord (verified)   | `0700000101`          | Mercy — 4 listings, caretaker Kevin       |
+| Landlord (unverified) | `0700000104`          | James — listings awaiting review          |
+| Caretaker             | `0700000201`          | Kevin — can toggle vacancy and host tours |
+| Tenant                | `0700000301`          | Joyline — saved cribs, tours, requests    |
 
 ### Paying for a tour locally (mock M-Pesa)
 
@@ -70,17 +70,17 @@ All use the password `CribDemo#2026`.
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `pnpm dev` | Dev server with SSR in workerd, local D1/R2 |
-| `pnpm build` | Production build (`dist/client` assets + `dist/server` Worker) |
-| `pnpm preview` | Serve the production build locally |
-| `pnpm run deploy` | Build and deploy to Cloudflare (**not** `pnpm deploy`, which is a pnpm built-in) |
-| `pnpm typecheck` · `pnpm lint` · `pnpm test` | TypeScript, ESLint, Vitest (unit + routing tests) |
-| `pnpm smoke:api [baseUrl]` | 63 end-to-end API checks against a running local server (run `pnpm db:seed:local` first) |
-| `pnpm cf-typegen` | Regenerate `worker-configuration.d.ts` after changing `wrangler.jsonc` |
-| `pnpm db:migrate:local` / `db:migrate:remote` | Apply `migrations/` to local / production D1 |
-| `pnpm db:seed:local` | Reset local data to the demo seed (never run against production) |
+| Command                                       | What it does                                                                             |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm dev`                                    | Dev server with SSR in workerd, local D1/R2                                              |
+| `pnpm build`                                  | Production build (`dist/client` assets + `dist/server` Worker)                           |
+| `pnpm preview`                                | Serve the production build locally                                                       |
+| `pnpm run deploy`                             | Build and deploy to Cloudflare (**not** `pnpm deploy`, which is a pnpm built-in)         |
+| `pnpm typecheck` · `pnpm lint` · `pnpm test`  | TypeScript, ESLint, Vitest (unit + routing tests)                                        |
+| `pnpm smoke:api [baseUrl]`                    | 63 end-to-end API checks against a running local server (run `pnpm db:seed:local` first) |
+| `pnpm cf-typegen`                             | Regenerate `worker-configuration.d.ts` after changing `wrangler.jsonc`                   |
+| `pnpm db:migrate:local` / `db:migrate:remote` | Apply `migrations/` to local / production D1                                             |
+| `pnpm db:seed:local`                          | Reset local data to the demo seed (never run against production)                         |
 
 ## Deploy to Cloudflare
 
@@ -146,3 +146,7 @@ src/lib/             shared types, validation (zod), formatting, SEO/JSON-LD, AP
 src/components/      site, listings, dialogs, dashboard, landlord, admin
 src/routes/          _public.* (indexable pages), dashboard.* (private, noindex)
 ```
+
+## Credits
+
+Website and system developed by [Nakola Expert Systems](https://nakolaexpertsystems.com/).
