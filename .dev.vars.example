@@ -1,0 +1,17 @@
+# Copy to .dev.vars for local development (.dev.vars is gitignored).
+# Production values are set with: pnpm wrangler secret put <NAME>
+
+# Long random string, e.g. output of: node -e "console.log(crypto.randomBytes(48).toString('base64url'))"
+JWT_SECRET=replace-with-a-long-random-string
+
+# mock = offline dev: no calls to Safaricom; use scripts/simulate-mpesa-callback.mjs instead.
+# sandbox = Daraja sandbox (needs a public URL for callbacks, e.g. a deployed preview).
+MPESA_ENV=mock
+MPESA_SHORTCODE=174379
+MPESA_CONSUMER_KEY=your-daraja-consumer-key
+MPESA_CONSUMER_SECRET=your-daraja-consumer-secret
+MPESA_PASSKEY=your-daraja-passkey
+# Random string appended to the callback URL so forged callbacks are rejected.
+MPESA_CALLBACK_SECRET=replace-with-another-random-string
+
+PUBLIC_BASE_URL=http://localhost:5173

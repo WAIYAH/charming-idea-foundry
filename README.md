@@ -1,26 +1,147 @@
-# Charming Idea Foundry
+# CribLink Embu
 
-build for me this webapp
+House hunting and property listings for students, staff and residents around the **University of
+Embu** — Kangaru, Bagik, Njukiri, Kamiu, Blue Valley and Embu Town.
 
-This project was built with [Lovable](https://lovable.dev).
+- **Public site (no login, server-rendered for SEO):** search with filters, video-first listings with
+  uncropped photos, neighbourhood guides, a house-hunter requests board and a move-in services
+  directory.
+- **Crib Tours:** physical or live-video viewings. Viewing fees are paid with M-Pesa (STK Push) and held
+  in escrow until after the tour.
+- **Dashboards:** tenant (`/dashboard/tenant`), landlord & caretaker (`/dashboard/landlord`), and admin,
+  finance & reports (`/dashboard/admin`).
 
-**Live app**: https://charming-idea-foundry.lovable.app
+Architecture, schema, API contracts and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Build with Lovable
+## Stack
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/960988c5-6dbd-4b51-a766-8e6d1a304035).
+TanStack Start (React 19, SSR) · Vite 8 · Tailwind CSS v4 · shadcn/ui · Hono API · Cloudflare Workers ·
+D1 (SQLite) · R2 · Safaricom Daraja (M-Pesa) · pnpm · Vitest.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## Run it locally (works offline)
 
-## Development
+Needs Node 24 and pnpm 10.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+```powershell
+pnpm install
+Copy-Item .dev.vars.example .dev.vars   # then set JWT_SECRET and MPESA_CALLBACK_SECRET (see below)
+pnpm db:migrate:local                    # create the local D1 schema
+pnpm db:seed:local                       # load demo data (resets local data every time)
+pnpm dev                                 # http://localhost:5173
+```
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+Generate each secret with:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+`pnpm dev` runs the app inside the real Workers runtime (workerd), with local D1 and R2 stored in
+`.wrangler/state`. With `MPESA_ENV=mock` (the default in `.dev.vars.example`) nothing is sent to
+Safaricom.
+
+### Demo accounts (local seed only)
+
+All use the password `CribDemo#2026`.
+
+| Role | Log in with | Notes |
+|---|---|---|
+| Admin | `admin@criblink.test` | Reports, moderation, disputes |
+| Landlord (verified) | `0700000101` | Mercy — 4 listings, caretaker Kevin |
+| Landlord (unverified) | `0700000104` | James — listings awaiting review |
+| Caretaker | `0700000201` | Kevin — can toggle vacancy and host tours |
+| Tenant | `0700000301` | Joyline — saved cribs, tours, requests |
+
+### Paying for a tour locally (mock M-Pesa)
+
+1. Log in as a tenant and book a tour on a listing with a viewing fee. The dialog waits for payment.
+2. Find the pending payment and play Safaricom's callback:
+
+   ```powershell
+   pnpm wrangler d1 execute uoem-cribs-db --local --command "SELECT checkout_request_id, amount_kes FROM escrow_transactions WHERE status = 'pending'"
+   node scripts/simulate-mpesa-callback.mjs <CheckoutRequestID> <amount>            # paid
+   node scripts/simulate-mpesa-callback.mjs <CheckoutRequestID> <amount> cancelled  # failed
+   ```
+
+3. The dialog switches to "held in escrow". The host confirms and completes the tour, then the tenant
+   releases the fee — or it's released automatically 48 hours after completion. To run that hourly job
+   now, open `http://localhost:5173/cdn-cgi/handler/scheduled`.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Dev server with SSR in workerd, local D1/R2 |
+| `pnpm build` | Production build (`dist/client` assets + `dist/server` Worker) |
+| `pnpm preview` | Serve the production build locally |
+| `pnpm run deploy` | Build and deploy to Cloudflare (**not** `pnpm deploy`, which is a pnpm built-in) |
+| `pnpm typecheck` · `pnpm lint` · `pnpm test` | TypeScript, ESLint, Vitest (unit + routing tests) |
+| `pnpm smoke:api [baseUrl]` | 63 end-to-end API checks against a running local server (run `pnpm db:seed:local` first) |
+| `pnpm cf-typegen` | Regenerate `worker-configuration.d.ts` after changing `wrangler.jsonc` |
+| `pnpm db:migrate:local` / `db:migrate:remote` | Apply `migrations/` to local / production D1 |
+| `pnpm db:seed:local` | Reset local data to the demo seed (never run against production) |
+
+## Deploy to Cloudflare
+
+Nothing in this repo creates paid resources by itself. Before you start:
+
+- **R2:** Cloudflare asks for a payment method before enabling R2, even within the free 10 GB tier.
+- **CPU:** the Workers Free plan allows 10 ms of CPU per request. Password hashing alone measured ~19 ms
+  locally, and page rendering adds more, so use **Workers Paid ($5/month)** for production.
+- **M-Pesa:** production needs a Paybill or Till number and Safaricom's Go-Live approval.
+
+Steps (PowerShell, from the project folder):
+
+```powershell
+pnpm wrangler login
+
+# 1. Database: copy the printed database_id into wrangler.jsonc (d1_databases[0].database_id)
+pnpm wrangler d1 create uoem-cribs-db
+pnpm db:migrate:remote
+
+# 2. Media bucket
+pnpm wrangler r2 bucket create uoem-cribs-media
+
+# 3. Secrets — each command prompts for the value, so it never lands in a file or your shell history.
+#    If Wrangler offers to create the Worker first, answer yes.
+pnpm wrangler secret put JWT_SECRET
+pnpm wrangler secret put MPESA_CONSUMER_KEY
+pnpm wrangler secret put MPESA_CONSUMER_SECRET
+pnpm wrangler secret put MPESA_PASSKEY
+pnpm wrangler secret put MPESA_CALLBACK_SECRET
+
+# 4. In wrangler.jsonc "vars": set PUBLIC_BASE_URL to your https origin and MPESA_ENV
+#    (sandbox while testing, production after Go-Live). Then build and deploy:
+pnpm run deploy
+```
+
+**First admin:** register at `/register`, then promote that account:
+
+```powershell
+pnpm wrangler d1 execute uoem-cribs-db --remote --command "UPDATE users SET role = 'admin', is_verified = 1 WHERE phone = '2547XXXXXXXX'"
+```
+
+**Recommended dashboard settings:** a WAF rate-limiting rule on `/api/auth/*` and the public `POST`
+endpoints, and a custom domain so `PUBLIC_BASE_URL` and canonical URLs are stable.
+
+## M-Pesa
+
+- `MPESA_ENV=sandbox` uses Safaricom's sandbox (`174379` is their public test Paybill). Callbacks must
+  reach a public HTTPS URL, so test the sandbox on a deployed preview rather than `localhost`.
+- The callback URL is `${PUBLIC_BASE_URL}/api/mpesa/callback?token=${MPESA_CALLBACK_SECRET}`. A callback
+  is accepted only with the right token, a matching pending `CheckoutRequestID` and the exact amount.
+  Repeated callbacks are ignored.
+- **Payouts and refunds are not automated yet.** "Released" and "refunded" are ledger states; send the
+  money with M-Pesa B2C or a reversal until the B2C API is integrated.
+
+## Project layout
+
+```
+migrations/          D1 schema (apply with wrangler)          seeds/     local demo data
+scripts/             hash-password, smoke-api, simulate-mpesa-callback
+src/server.ts        Worker entry: /api, /media, sitemap, robots → Hono; everything else → SSR; cron
+src/server/          api/ (Hono routes), db/ (parameterized SQL), services/, auth/, mpesa/, fns/ (SSR server functions)
+src/lib/             shared types, validation (zod), formatting, SEO/JSON-LD, API client
+src/components/      site, listings, dialogs, dashboard, landlord, admin
+src/routes/          _public.* (indexable pages), dashboard.* (private, noindex)
 ```

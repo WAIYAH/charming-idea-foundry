@@ -1,0 +1,51 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "criblink-embu",
+  // Custom server entry: sends /api/*, /media/*, /sitemap.xml and /robots.txt to Hono,
+  // everything else to TanStack Start SSR, and runs the hourly escrow job.
+  "main": "src/server.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "uoem-cribs-db",
+      // Replace with the id printed by `wrangler d1 create uoem-cribs-db` before deploying.
+      // Local dev ignores it and stores data under .wrangler/state.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "uoem-cribs-media" }],
+
+  // Non-secret settings only. Local overrides go in .dev.vars.
+  "vars": {
+    // Canonical origin for SEO URLs and the M-Pesa callback, e.g. https://criblink.co.ke.
+    // Empty = use the origin of the incoming request.
+    "PUBLIC_BASE_URL": "",
+    // mock (offline, no Safaricom calls) | sandbox | production
+    "MPESA_ENV": "sandbox",
+    // 174379 is Safaricom's public sandbox Paybill.
+    "MPESA_SHORTCODE": "174379",
+    "PLATFORM_FEE_PERCENT": "10",
+  },
+
+  // Values are set with `wrangler secret put <NAME>` (production) or .dev.vars (local),
+  // never here. Listing them gives typed bindings and warns in dev when one is missing.
+  "secrets": {
+    "required": [
+      "JWT_SECRET",
+      "MPESA_CONSUMER_KEY",
+      "MPESA_CONSUMER_SECRET",
+      "MPESA_PASSKEY",
+      "MPESA_CALLBACK_SECRET",
+    ],
+  },
+
+  // Hourly: release viewing fees held for 48 h after a completed, undisputed tour.
+  "triggers": { "crons": ["0 * * * *"] },
+}

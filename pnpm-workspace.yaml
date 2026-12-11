@@ -1,0 +1,16 @@
+# Supply-chain guard carried over from bunfig.toml: skip package versions published
+# less than 24 hours ago (value in minutes).
+minimumReleaseAge: 1440
+
+# Security/compatibility pins carried over from the old npm-style "overrides".
+overrides:
+  rolldown: 1.2.1
+  shell-quote: ">=1.11.0"
+  cross-spawn: 7.1.2
+
+# pnpm 10 blocks install scripts by default; these ship native binaries
+# (esbuild bundler, workerd = local Workers runtime, sharp = Miniflare images).
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - workerd
