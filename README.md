@@ -9,7 +9,8 @@ Embu** — Kangaru, Bagik, Njukiri, Kamiu, Blue Valley and Embu Town.
 - **Crib Tours:** physical or live-video viewings. Viewing fees are paid with M-Pesa (STK Push) and held
   in escrow until after the tour.
 - **Dashboards:** tenant (`/dashboard/tenant`), landlord & caretaker (`/dashboard/landlord`), and admin,
-  finance & reports (`/dashboard/admin`).
+  finance & reports (`/dashboard/admin`). Each has a collapsible sidebar with live counts and an
+  overview; every section has its own URL (`?tab=tours`, `?tab=disputes`…) so it can be bookmarked.
 
 Architecture, schema, API contracts and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

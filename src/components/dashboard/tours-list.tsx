@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { EmptyState, EscrowBadge, TourStatusBadge } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { apiFetch, errorMessage } from "@/lib/api-client";
+import { isUpcomingTour } from "@/lib/dashboard-queries";
 import { TOUR_TYPE_LABELS, type TourView } from "@/lib/domain";
 import { formatDateTime, formatKes, formatPhone } from "@/lib/format";
 import { neighborhoodName } from "@/lib/neighborhoods";
@@ -23,8 +24,7 @@ const COMPLETE_EARLY_MS = 30 * 60 * 1000;
 function sortTours(tours: TourView[]): TourView[] {
   const now = Date.now();
   const time = (t: TourView) => Date.parse(t.scheduledAt);
-  const active = (t: TourView) =>
-    (t.status === "pending" || t.status === "confirmed") && time(t) > now;
+  const active = (t: TourView) => isUpcomingTour(t, now);
   return [...tours].sort((a, b) =>
     active(a) !== active(b)
       ? active(a)

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import {
   CalendarDays,
   Eye,
@@ -11,7 +11,7 @@ import {
   Plus,
   Users,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -21,7 +21,9 @@ import {
   LoadingCards,
   NativeSelect,
   PageHeading,
+  SectionTitle,
   StatTile,
+  textLinkClass,
 } from "@/components/common";
 import { FinancePanel } from "@/components/dashboard/finance-panel";
 import { ToursList } from "@/components/dashboard/tours-list";
@@ -31,9 +33,14 @@ import { PropertyFormDialog } from "@/components/landlord/property-form-dialog";
 import { MediaImage } from "@/components/listings/listing-card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch, errorMessage } from "@/lib/api-client";
+import { isUpcomingTour, landlordOverviewQuery } from "@/lib/dashboard-queries";
+import {
+  canOpenLandlordSection,
+  LANDLORD_SECTIONS,
+  type LandlordSection,
+} from "@/lib/dashboard-sections";
 import {
   HOUSE_TYPE_LABELS,
   type HousingRequestView,
@@ -53,11 +60,8 @@ import { useCaretakers } from "@/lib/use-caretakers";
 import { neighborhoodName } from "@/lib/neighborhoods";
 import { dashboardPath } from "@/lib/session";
 
-const TABS = ["listings", "tours", "leads", "requests", "caretakers", "money"] as const;
-type Tab = (typeof TABS)[number];
-
 export const Route = createFileRoute("/dashboard/landlord")({
-  validateSearch: z.object({ tab: z.enum(TABS).optional().catch(undefined) }),
+  validateSearch: z.object({ tab: z.enum(LANDLORD_SECTIONS).optional().catch(undefined) }),
   beforeLoad: ({ context }) => {
     if (context.user.role !== "landlord" && context.user.role !== "caretaker") {
       throw redirect({ to: dashboardPath(context.user.role) });
@@ -67,216 +71,173 @@ export const Route = createFileRoute("/dashboard/landlord")({
   component: LandlordDashboard,
 });
 
+function sectionHeading(
+  section: Exclude<LandlordSection, "overview">,
+  isLandlord: boolean,
+): { title: string; body: string } {
+  switch (section) {
+    case "listings":
+      return isLandlord
+        ? {
+            title: "Listings",
+            body: "Edit details, manage photos and videos, and mark each home vacant or taken.",
+          }
+        : { title: "Assigned homes", body: "Homes your landlord has assigned to you." };
+    case "tours":
+      return { title: "Crib Tours", body: "Tours house hunters have booked on your homes." };
+    case "leads":
+      return { title: "Leads", body: "House hunters who asked about your homes." };
+    case "requests":
+      return {
+        title: "House requests",
+        body: "Open requests for the areas and home types you list. Reply with a home that fits.",
+      };
+    case "caretakers":
+      return { title: "Caretakers", body: "Add caretakers and choose what each one can do." };
+    case "money":
+      return {
+        title: "Money & payouts",
+        body: "Viewing fees held, released and refunded through M-Pesa escrow.",
+      };
+  }
+}
+
 function LandlordDashboard() {
   const { user } = Route.useRouteContext();
-  const { tab = "listings" } = Route.useSearch();
-  const navigate = useNavigate({ from: "/dashboard/landlord" });
+  const { tab = "overview" } = Route.useSearch();
   const queryClient = useQueryClient();
   const isLandlord = user.role === "landlord";
   const canHost = isLandlord || user.canHostTours;
   const canToggle = isLandlord || user.canUpdateVacancy;
+  const section = canOpenLandlordSection(isLandlord, tab) ? tab : "overview";
 
-  const query = useQuery({
-    queryKey: ["landlord-overview"],
-    queryFn: () => apiFetch<LandlordOverview>("/api/landlord/overview"),
-  });
+  const query = useQuery(landlordOverviewQuery);
   const caretakers = useCaretakers(isLandlord);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["landlord-overview"] });
+  const refresh = () =>
+    void queryClient.invalidateQueries({ queryKey: landlordOverviewQuery.queryKey });
 
   const [form, setForm] = useState<{ open: boolean; propertyId?: string | undefined }>({
     open: false,
   });
   const [mediaFor, setMediaFor] = useState<string | null>(null);
   const properties = query.data?.properties ?? [];
-  const setTab = (next: Tab) => void navigate({ search: { tab: next }, replace: true });
+
+  const listProperty = isLandlord ? (
+    <Button variant="cta" onClick={() => setForm({ open: true })}>
+      <Plus /> List property
+    </Button>
+  ) : undefined;
+  const heading =
+    section === "overview"
+      ? {
+          title: `Hi ${firstName(user.fullName)}`,
+          body: isLandlord
+            ? user.isVerified
+              ? "Your listings publish instantly with a verified badge."
+              : "New listings are reviewed by an admin before going live. Verification adds a trust badge."
+            : "Homes your landlord has assigned to you.",
+        }
+      : sectionHeading(section, isLandlord);
+
+  function renderSection(data: LandlordOverview): ReactNode {
+    switch (section) {
+      case "overview":
+        return (
+          <Overview data={data} isLandlord={isLandlord} canHost={canHost} onChanged={refresh} />
+        );
+      case "listings":
+        return properties.length ? (
+          <div className="space-y-3">
+            {properties.map((p) => (
+              <PropertyRow
+                key={p.id}
+                property={p}
+                isLandlord={isLandlord}
+                canToggle={canToggle}
+                onEdit={() => setForm({ open: true, propertyId: p.id })}
+                onMedia={() => setMediaFor(p.id)}
+                onChanged={refresh}
+              />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title={isLandlord ? "No listings yet" : "No homes assigned yet"}
+            body={
+              isLandlord
+                ? "List your first property with photos and a walkthrough video."
+                : "Ask your landlord to assign homes to you."
+            }
+            action={listProperty}
+          />
+        );
+      case "tours":
+        return (
+          <div className="space-y-3">
+            {!canHost ? (
+              <p className="rounded-lg bg-muted p-3 text-sm">
+                Your landlord hasn't allowed you to confirm or host tours.
+              </p>
+            ) : null}
+            <ToursList tours={data.tours} viewer="host" canHost={canHost} onChanged={refresh} />
+          </div>
+        );
+      case "leads":
+        return data.leads.length ? (
+          <ul className="space-y-3">
+            {data.leads.map((lead) => (
+              <LeadCard key={lead.id} lead={lead} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title="No leads yet"
+            body="Messages from house hunters about your homes appear here."
+          />
+        );
+      case "requests":
+        return (
+          <div className="space-y-3">
+            {data.matchingRequests.length ? (
+              data.matchingRequests.map((request) => (
+                <RespondCard key={request.id} request={request} properties={properties} />
+              ))
+            ) : (
+              <EmptyState
+                title="No matching requests"
+                body="Requests for the areas and home types you list will appear here."
+              />
+            )}
+            <Link to="/requests" className={textLinkClass}>
+              See every open request
+            </Link>
+          </div>
+        );
+      case "caretakers":
+        return <CaretakerManager properties={properties} onChanged={refresh} />;
+      case "money":
+        return <FinancePanel />;
+    }
+  }
 
   return (
     <div className="space-y-6">
       <PageHeading
-        eyebrow={isLandlord ? "Landlord" : "Caretaker"}
-        title={`Hi ${firstName(user.fullName)}`}
-        description={
-          isLandlord
-            ? user.isVerified
-              ? "Your listings publish instantly with a verified badge."
-              : "New listings are reviewed by an admin before going live. Verification adds a trust badge."
-            : "Homes your landlord has assigned to you."
-        }
-        action={
-          isLandlord ? (
-            <Button variant="cta" onClick={() => setForm({ open: true })}>
-              <Plus /> List property
-            </Button>
-          ) : undefined
-        }
+        title={heading.title}
+        description={heading.body}
+        action={section === "overview" || section === "listings" ? listProperty : undefined}
       />
 
       {query.isPending ? (
-        <LoadingCards count={5} className="lg:grid-cols-5" />
+        section === "overview" ? (
+          <LoadingCards count={5} className="grid-cols-2 sm:grid-cols-3 xl:grid-cols-5" />
+        ) : (
+          <LoadingCards count={3} className="lg:grid-cols-1" />
+        )
       ) : query.isError ? (
         <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
       ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <StatTile label="Listings" value={String(query.data.kpis.listings)} icon={Home} />
-            <StatTile label="Vacant now" value={String(query.data.kpis.vacant)} icon={Home} />
-            <StatTile
-              label="Upcoming tours"
-              value={String(query.data.kpis.upcomingTours)}
-              icon={CalendarDays}
-            />
-            <StatTile
-              label="Leads, last 30 days"
-              value={String(query.data.kpis.leads30d)}
-              icon={MessageCircle}
-            />
-            <StatTile
-              label="Listing views"
-              value={query.data.kpis.views.toLocaleString("en-KE")}
-              icon={Eye}
-            />
-          </div>
-
-          <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-            <TabsList className="h-auto flex-wrap justify-start">
-              <TabsTrigger value="listings">Listings</TabsTrigger>
-              <TabsTrigger value="tours">Tours</TabsTrigger>
-              <TabsTrigger value="leads">Leads</TabsTrigger>
-              {isLandlord ? (
-                <>
-                  <TabsTrigger value="requests">House requests</TabsTrigger>
-                  <TabsTrigger value="caretakers">Caretakers</TabsTrigger>
-                  <TabsTrigger value="money">Money & payouts</TabsTrigger>
-                </>
-              ) : null}
-            </TabsList>
-
-            <TabsContent value="listings" className="mt-4 space-y-3">
-              {properties.length ? (
-                properties.map((p) => (
-                  <PropertyRow
-                    key={p.id}
-                    property={p}
-                    isLandlord={isLandlord}
-                    canToggle={canToggle}
-                    onEdit={() => setForm({ open: true, propertyId: p.id })}
-                    onMedia={() => setMediaFor(p.id)}
-                    onChanged={refresh}
-                  />
-                ))
-              ) : (
-                <EmptyState
-                  title={isLandlord ? "No listings yet" : "No homes assigned yet"}
-                  body={
-                    isLandlord
-                      ? "List your first property with photos and a walkthrough video."
-                      : "Ask your landlord to assign homes to you."
-                  }
-                  action={
-                    isLandlord ? (
-                      <Button variant="cta" onClick={() => setForm({ open: true })}>
-                        <Plus /> List property
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              )}
-            </TabsContent>
-
-            <TabsContent value="tours" className="mt-4">
-              {!canHost ? (
-                <p className="mb-3 rounded-lg bg-muted p-3 text-sm">
-                  Your landlord hasn't allowed you to confirm or host tours.
-                </p>
-              ) : null}
-              <ToursList
-                tours={query.data.tours}
-                viewer="host"
-                canHost={canHost}
-                onChanged={refresh}
-              />
-            </TabsContent>
-
-            <TabsContent value="leads" className="mt-4">
-              {query.data.leads.length ? (
-                <ul className="space-y-3">
-                  {query.data.leads.map((lead) => (
-                    <li key={lead.id} className="rounded-2xl border border-border bg-card p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <p className="font-semibold">
-                            {lead.name}{" "}
-                            <span className="text-xs font-normal text-muted-foreground">
-                              · {lead.propertyTitle}
-                            </span>
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatDate(lead.createdAt)} · via{" "}
-                            {lead.channel === "whatsapp" ? "WhatsApp" : "CribLink"}
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button asChild size="sm" variant="outline">
-                            <a href={`tel:+${lead.phone}`}>
-                              <Phone /> {formatPhone(lead.phone)}
-                            </a>
-                          </Button>
-                          <Button asChild size="sm">
-                            <a
-                              href={whatsappUrl(
-                                lead.phone,
-                                `Hi ${firstName(lead.name)}, thanks for asking about ${lead.propertyTitle}.`,
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              <MessageCircle /> Reply
-                            </a>
-                          </Button>
-                        </div>
-                      </div>
-                      {lead.message ? <p className="mt-2 text-sm">“{lead.message}”</p> : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyState
-                  title="No leads yet"
-                  body="Messages from house hunters about your homes appear here."
-                />
-              )}
-            </TabsContent>
-
-            {isLandlord ? (
-              <>
-                <TabsContent value="requests" className="mt-4 space-y-3">
-                  {query.data.matchingRequests.length ? (
-                    query.data.matchingRequests.map((request) => (
-                      <RespondCard key={request.id} request={request} properties={properties} />
-                    ))
-                  ) : (
-                    <EmptyState
-                      title="No matching requests"
-                      body="Requests for the areas and home types you list will appear here."
-                    />
-                  )}
-                  <Link
-                    to="/requests"
-                    className="inline-block text-sm font-semibold text-primary-strong underline underline-offset-4"
-                  >
-                    See every open request
-                  </Link>
-                </TabsContent>
-                <TabsContent value="caretakers" className="mt-4">
-                  <CaretakerManager properties={properties} onChanged={refresh} />
-                </TabsContent>
-                <TabsContent value="money" className="mt-4">
-                  <FinancePanel />
-                </TabsContent>
-              </>
-            ) : null}
-          </Tabs>
-        </>
+        renderSection(query.data)
       )}
 
       {isLandlord ? (
@@ -299,6 +260,137 @@ function LandlordDashboard() {
         onChanged={refresh}
       />
     </div>
+  );
+}
+
+function Overview({
+  data,
+  isLandlord,
+  canHost,
+  onChanged,
+}: {
+  data: LandlordOverview;
+  isLandlord: boolean;
+  canHost: boolean;
+  onChanged: () => void;
+}) {
+  const upcoming = data.tours.filter((tour) => isUpcomingTour(tour));
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 xl:grid-cols-5">
+        <StatTile
+          label={isLandlord ? "Listings" : "Assigned homes"}
+          value={String(data.kpis.listings)}
+          icon={Home}
+        />
+        <StatTile label="Vacant now" value={String(data.kpis.vacant)} icon={Home} />
+        <StatTile
+          label="Upcoming tours"
+          value={String(data.kpis.upcomingTours)}
+          icon={CalendarDays}
+        />
+        <StatTile
+          label="Leads, last 30 days"
+          value={String(data.kpis.leads30d)}
+          icon={MessageCircle}
+        />
+        <StatTile
+          label="Listing views"
+          value={data.kpis.views.toLocaleString("en-KE")}
+          icon={Eye}
+        />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section className="min-w-0 space-y-3">
+          <SectionTitle
+            title="Upcoming tours"
+            action={
+              <Link to="/dashboard/landlord" search={{ tab: "tours" }} className={textLinkClass}>
+                All tours
+              </Link>
+            }
+          />
+          {upcoming.length ? (
+            <ToursList
+              tours={upcoming.slice(0, 3)}
+              viewer="host"
+              canHost={canHost}
+              onChanged={onChanged}
+            />
+          ) : (
+            <EmptyState
+              title="No upcoming tours"
+              body="When a house hunter books a Crib Tour on one of your homes, it appears here."
+            />
+          )}
+        </section>
+
+        <section className="min-w-0 space-y-3">
+          <SectionTitle
+            title="Latest leads"
+            action={
+              <Link to="/dashboard/landlord" search={{ tab: "leads" }} className={textLinkClass}>
+                All leads
+              </Link>
+            }
+          />
+          {data.leads.length ? (
+            <ul className="space-y-3">
+              {data.leads.slice(0, 3).map((lead) => (
+                <LeadCard key={lead.id} lead={lead} />
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              title="No leads yet"
+              body="Messages from house hunters about your homes appear here."
+            />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function LeadCard({ lead }: { lead: LandlordOverview["leads"][number] }) {
+  return (
+    <li className="rounded-2xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold">
+            {lead.name}{" "}
+            <span className="text-xs font-normal text-muted-foreground">
+              · {lead.propertyTitle}
+            </span>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {formatDate(lead.createdAt)} · via{" "}
+            {lead.channel === "whatsapp" ? "WhatsApp" : "CribLink"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline">
+            <a href={`tel:+${lead.phone}`}>
+              <Phone /> {formatPhone(lead.phone)}
+            </a>
+          </Button>
+          <Button asChild size="sm">
+            <a
+              href={whatsappUrl(
+                lead.phone,
+                `Hi ${firstName(lead.name)}, thanks for asking about ${lead.propertyTitle}.`,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle /> Reply
+            </a>
+          </Button>
+        </div>
+      </div>
+      {lead.message ? <p className="mt-2 text-sm">“{lead.message}”</p> : null}
+    </li>
   );
 }
 
