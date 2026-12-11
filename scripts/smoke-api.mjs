@@ -410,25 +410,45 @@ r = await tenant.req("POST", `/api/tours/${tourId}/dispute`, {
 });
 check(r.status === 409, "released fees can't be disputed");
 
+// --- Simulated payments (mock M-Pesa: the demo's "Simulate payment" buttons) ------------
+r = await tenant.req("POST", "/api/tours", {
+  propertyId: property.id,
+  tourType: "physical",
+  scheduledAt: inTwoHours(),
+});
+check(
+  r.status === 201 && r.json.payment.simulated === true,
+  "mock mode tells the app payments are simulated",
+  r.json,
+);
+const tour3 = r.json.tour;
+const joyline = await login("0700000301");
+r = await joyline.req("POST", `/api/tours/${tour3.id}/simulate-payment`, { outcome: "paid" });
+check(r.status === 404, "only the tour's own tenant can simulate its payment");
+r = await tenant.req("POST", `/api/tours/${tour3.id}/simulate-payment`, { outcome: "cancelled" });
+check(
+  r.status === 200 && r.json.status === "cancelled" && r.json.escrow.status === "failed",
+  "simulated cancel fails the payment and cancels the tour",
+  r.json,
+);
+r = await tenant.req("POST", `/api/tours/${tour3.id}/simulate-payment`, { outcome: "paid" });
+check(r.status === 409, "a settled payment can't be simulated again");
+
 // --- Marking a home Taken refunds held fees -------------------------------------------
 r = await tenant.req("POST", "/api/tours", {
   propertyId: property.id,
   tourType: "video",
   scheduledAt: inTwoHours(),
 });
+check(r.status === 201, "the cancelled tour's slot can be booked again", r.json);
 const tour2 = r.json.tour;
-const checkout2 = JSON.parse(
-  execSync(
-    `pnpm exec wrangler d1 execute uoem-cribs-db --local --json --command "SELECT checkout_request_id AS id FROM escrow_transactions WHERE tour_id = '${tour2.id}'"`,
-    { stdio: "pipe" },
-  )
-    .toString()
-    .replace(/^[^[]*/, ""),
-)[0].results[0].id;
-await sendCallback(
-  BASE,
-  stkCallbackBody({ checkoutRequestId: checkout2, amountKes: 200, paid: true }),
-  callbackToken,
+r = await tenant.req("POST", `/api/tours/${tour2.id}/simulate-payment`, { outcome: "paid" });
+check(
+  r.status === 200 &&
+    r.json.escrow.status === "held" &&
+    r.json.escrow.mpesaReceipt?.startsWith("SIM"),
+  "simulated payment holds the fee through the normal callback",
+  r.json,
 );
 r = await mercy.req("PATCH", `/api/properties/${property.id}/status`, { status: "taken" });
 check(
@@ -473,8 +493,9 @@ const myRequest = r.json.requests.find((q) => q.id === requestId);
 check(
   myRequest?.responses[0]?.property?.slug === "bright-bedsitter-near-kangaru-gate-kg01" &&
     r.json.saved.length === 1 &&
-    r.json.tours.length === 2,
-  "tenant dashboard shows saved cribs, tours and responses",
+    r.json.tours.length === 3 &&
+    r.json.paymentsSimulated === true,
+  "tenant dashboard shows saved cribs, tours, responses and simulated payments",
   r.json,
 );
 

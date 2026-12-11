@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { darajaPassword, darajaTimestamp, parseStkCallback } from "./daraja";
+import { darajaPassword, darajaTimestamp, parseStkCallback, simulatedStkCallback } from "./daraja";
 
 describe("Daraja helpers", () => {
   it("formats the timestamp in East Africa Time (UTC+3)", () => {
@@ -69,5 +69,29 @@ describe("parseStkCallback", () => {
     expect(parseStkCallback(null)).toBeNull();
     expect(parseStkCallback({ Body: {} })).toBeNull();
     expect(parseStkCallback({ Body: { stkCallback: { CheckoutRequestID: "" } } })).toBeNull();
+  });
+});
+
+describe("simulatedStkCallback", () => {
+  const base = { checkoutRequestId: "ws_CO_MOCK_1a2b3c4d", amountKes: 300, phone: "254700000301" };
+
+  it("reads back as a real paid callback", () => {
+    const result = parseStkCallback(simulatedStkCallback({ ...base, paid: true }));
+    expect(result).toMatchObject({
+      checkoutRequestId: base.checkoutRequestId,
+      resultCode: 0,
+      amountKes: 300,
+      phone: base.phone,
+    });
+    expect(result?.receipt).toMatch(/^SIM[0-9A-F]{7}$/);
+  });
+
+  it("reads back as a cancelled prompt with no payment details", () => {
+    expect(parseStkCallback(simulatedStkCallback({ ...base, paid: false }))).toMatchObject({
+      checkoutRequestId: base.checkoutRequestId,
+      resultCode: 1032,
+      amountKes: null,
+      receipt: null,
+    });
   });
 });

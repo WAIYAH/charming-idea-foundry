@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { EmptyState, EscrowBadge, TourStatusBadge } from "@/components/common";
+import { SimulatePaymentButtons } from "@/components/simulate-payment";
 import { Button } from "@/components/ui/button";
 import { apiFetch, errorMessage } from "@/lib/api-client";
 import { isUpcomingTour } from "@/lib/dashboard-queries";
@@ -40,11 +41,14 @@ export function ToursList({
   tours,
   viewer,
   canHost = true,
+  simulatePayments = false,
   onChanged,
 }: {
   tours: TourView[];
   viewer: "tenant" | "host";
   canHost?: boolean;
+  /** Mock M-Pesa: the tenant settles unpaid fees with "Simulate payment". */
+  simulatePayments?: boolean;
   onChanged: () => void;
 }) {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
@@ -162,6 +166,25 @@ export function ToursList({
                 <p className="mt-2 rounded-md bg-sunburst-soft p-2 text-xs">
                   Dispute: {tour.escrow.disputeReason}
                 </p>
+              ) : null}
+              {viewer === "tenant" &&
+              simulatePayments &&
+              tour.status === "pending" &&
+              tour.escrow?.status === "pending" ? (
+                <div className="mt-3">
+                  <SimulatePaymentButtons
+                    tourId={tour.id}
+                    amountKes={tour.escrow.amountKes}
+                    onSettled={(settled) => {
+                      toast.success(
+                        settled.escrow?.status === "held"
+                          ? "Paid. The fee is held in escrow until after your tour."
+                          : "Payment cancelled, so the tour was cancelled.",
+                      );
+                      onChanged();
+                    }}
+                  />
+                </div>
               ) : null}
 
               <div className="mt-3 flex flex-wrap gap-2">

@@ -77,14 +77,13 @@ const stkResponseSchema = z.object({
 export async function sendStkPush(env: Env, request: StkPushRequest): Promise<StkPushResult> {
   const mode = mpesaMode(env);
   if (mode === "mock") {
-    // Offline development: nothing is sent. Complete the payment with
-    // scripts/simulate-mpesa-callback.mjs.
+    // Local development and the client demo: nothing is sent. The tenant completes the payment
+    // with the "Simulate payment" buttons (or scripts/simulate-mpesa-callback.mjs).
     const id = crypto.randomUUID().slice(0, 8);
     return {
       checkoutRequestId: `ws_CO_MOCK_${id}`,
       merchantRequestId: `mock-${id}`,
-      customerMessage:
-        "Mock mode: no prompt was sent. Use the callback simulator to complete payment.",
+      customerMessage: "Payments are simulated on this site, so no prompt was sent to your phone.",
     };
   }
 
@@ -169,4 +168,36 @@ export function parseStkCallback(body: unknown): StkCallbackResult | null {
     receipt: item("MpesaReceiptNumber")?.toString() ?? null,
     phone: item("PhoneNumber")?.toString() ?? null,
   };
+}
+
+/**
+ * The callback Safaricom would send once the tenant accepts (paid) or cancels the prompt on
+ * their phone. Mock mode feeds it to the normal callback handler, so every ledger check applies.
+ */
+export function simulatedStkCallback(input: {
+  checkoutRequestId: string;
+  amountKes: number;
+  phone: string;
+  paid: boolean;
+}) {
+  const id = crypto.randomUUID().replace(/-/g, "").toUpperCase();
+  const stkCallback = {
+    MerchantRequestID: `sim-${id.slice(0, 8)}`,
+    CheckoutRequestID: input.checkoutRequestId,
+    ResultCode: input.paid ? 0 : 1032,
+    ResultDesc: input.paid
+      ? "The service request is processed successfully."
+      : "Request cancelled by user",
+    ...(input.paid && {
+      CallbackMetadata: {
+        Item: [
+          { Name: "Amount", Value: input.amountKes },
+          { Name: "MpesaReceiptNumber", Value: `SIM${id.slice(8, 15)}` },
+          { Name: "TransactionDate", Value: Number(darajaTimestamp()) },
+          { Name: "PhoneNumber", Value: Number(input.phone) },
+        ],
+      },
+    }),
+  };
+  return { Body: { stkCallback } };
 }

@@ -20,7 +20,7 @@ import {
 } from "../db/tours";
 import { AUTO_RELEASE_HOURS, splitViewingFee } from "../escrow/state-machine";
 import { ApiError, conflict, forbidden, notFound } from "../http";
-import { parseStkCallback, sendStkPush } from "../mpesa/daraja";
+import { parseStkCallback, sendStkPush, simulatedStkCallback } from "../mpesa/daraja";
 import { nowIso, toBool } from "../util";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -56,6 +56,9 @@ function mpesaCallbackUrl(env: Env, requestUrl: string): string {
   return `${publicBaseUrl(env, requestUrl)}/api/mpesa/callback?token=${encodeURIComponent(env.MPESA_CALLBACK_SECRET)}`;
 }
 
+/** `simulated`: mock M-Pesa, so the app shows "Simulate payment" instead of waiting for a phone. */
+export type BookingPayment = { required: boolean; simulated: boolean; message: string };
+
 export type BookingInput = {
   propertyId: string;
   tourType: TourType;
@@ -68,7 +71,7 @@ export async function bookTour(
   requestUrl: string,
   tenant: SessionUser,
   input: BookingInput,
-): Promise<{ tour: TourView; payment: { required: boolean; message: string } }> {
+): Promise<{ tour: TourView; payment: BookingPayment }> {
   const db = env.DB;
   const property = await getPropertyAccess(db, input.propertyId);
   if (!property || property.moderationStatus !== "approved") throw notFound("Listing");
@@ -104,7 +107,11 @@ export async function bookTour(
     await statement.run();
     return {
       tour: await mustGetTourView(db, tourId),
-      payment: { required: false, message: "Tour requested. The host will confirm it shortly." },
+      payment: {
+        required: false,
+        simulated: false,
+        message: "Tour requested. The host will confirm it shortly.",
+      },
     };
   }
 
@@ -119,6 +126,7 @@ export async function bookTour(
   });
   await db.batch([statement, ...escrow.statements]);
 
+  const simulated = mpesaMode(env) === "mock";
   let message: string;
   try {
     const stk = await sendStkPush(env, {
@@ -128,10 +136,9 @@ export async function bookTour(
       callbackUrl: mpesaCallbackUrl(env, requestUrl),
     });
     await attachCheckout(db, escrow.escrowId, stk.checkoutRequestId, stk.merchantRequestId);
-    message =
-      mpesaMode(env) === "mock"
-        ? stk.customerMessage
-        : `Check ${formatPhone(mpesaPhone)} for the M-Pesa prompt of ${formatKes(fee)}. It's held until after your tour.`;
+    message = simulated
+      ? stk.customerMessage
+      : `Check ${formatPhone(mpesaPhone)} for the M-Pesa prompt of ${formatKes(fee)}. It's held until after your tour.`;
   } catch (error) {
     console.error(error);
     // Roll the booking back so it doesn't block a retry.
@@ -150,7 +157,37 @@ export async function bookTour(
     );
   }
 
-  return { tour: await mustGetTourView(db, tourId), payment: { required: true, message } };
+  return {
+    tour: await mustGetTourView(db, tourId),
+    payment: { required: true, simulated, message },
+  };
+}
+
+/**
+ * Mock M-Pesa only (local development and the client demo): plays the tenant's phone by
+ * running the callback Safaricom would send through the normal handler.
+ */
+export async function simulateTourPayment(
+  env: Env,
+  tenant: SessionUser,
+  tourId: string,
+  paid: boolean,
+): Promise<TourView> {
+  if (mpesaMode(env) !== "mock") throw notFound();
+  const { escrow } = await tenantTourWithEscrow(env.DB, tenant, tourId);
+  if (escrow.status !== "pending" || !escrow.checkoutRequestId) {
+    throw conflict("This payment isn't waiting for M-Pesa any more.");
+  }
+  await handleStkCallback(
+    env.DB,
+    simulatedStkCallback({
+      checkoutRequestId: escrow.checkoutRequestId,
+      amountKes: escrow.amountKes,
+      phone: escrow.mpesaPhone,
+      paid,
+    }),
+  );
+  return mustGetTourView(env.DB, tourId);
 }
 
 export type TourUpdate = {

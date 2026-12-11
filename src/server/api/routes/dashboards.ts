@@ -4,6 +4,7 @@ import type { LandlordOverview, TenantOverview } from "@/lib/domain";
 import { caretakerCreateSchema, caretakerUpdateSchema } from "@/lib/validation";
 
 import { hashPassword } from "../../auth/password";
+import { mpesaMode } from "../../config";
 import { countLeadsSince, getFinanceSummary } from "../../db/analytics";
 import { listLeads } from "../../db/directory";
 import {
@@ -30,7 +31,12 @@ export const tenantRoutes = new Hono<AppBindings>().get("/overview", async (c) =
     listTours(c.env.DB, { column: "tenant_id", id: tenant.id }),
     listMyRequests(c.env.DB, tenant.id),
   ]);
-  return c.json({ saved, tours, requests } satisfies TenantOverview);
+  return c.json({
+    saved,
+    tours,
+    requests,
+    paymentsSimulated: mpesaMode(c.env) === "mock",
+  } satisfies TenantOverview);
 });
 
 /** Saved cribs, mounted at /api/saved. */

@@ -56,7 +56,10 @@ All use the password `CribDemo#2026`.
 ### Paying for a tour locally (mock M-Pesa)
 
 1. Log in as a tenant and book a tour on a listing with a viewing fee. The dialog waits for payment.
-2. Find the pending payment and play Safaricom's callback:
+2. Click **Simulate payment** (or **Simulate cancel**) in the dialog, or on the unpaid tour in the
+   tenant dashboard. It plays the callback Safaricom would send through the normal handler. These
+   buttons exist only with `MPESA_ENV=mock`; the endpoint returns 404 otherwise. To play the raw
+   callback by hand instead (as `pnpm smoke:api` does):
 
    ```powershell
    pnpm wrangler d1 execute uoem-cribs-db --local --command "SELECT checkout_request_id, amount_kes FROM escrow_transactions WHERE status = 'pending'"
@@ -77,7 +80,7 @@ All use the password `CribDemo#2026`.
 | `pnpm preview`                                | Serve the production build locally                                                       |
 | `pnpm run deploy`                             | Build and deploy to Cloudflare (**not** `pnpm deploy`, which is a pnpm built-in)         |
 | `pnpm typecheck` · `pnpm lint` · `pnpm test`  | TypeScript, ESLint, Vitest (unit + routing tests)                                        |
-| `pnpm smoke:api [baseUrl]`                    | 63 end-to-end API checks against a running local server (run `pnpm db:seed:local` first) |
+| `pnpm smoke:api [baseUrl]`                    | 70 end-to-end API checks against a running local server (run `pnpm db:seed:local` first) |
 | `pnpm cf-typegen`                             | Regenerate `worker-configuration.d.ts` after changing `wrangler.jsonc`                   |
 | `pnpm db:migrate:local` / `db:migrate:remote` | Apply `migrations/` to local / production D1                                             |
 | `pnpm db:seed:local`                          | Reset local data to the demo seed (never run against production)                         |
@@ -88,9 +91,10 @@ All use the password `CribDemo#2026`.
 
 A demo with the seed data runs at **https://embuhousehunting.nakolaexpertsystems.com**. It is a
 separate Worker (`criblink-embu-demo`, the `demo` environment in `wrangler.jsonc`) with its own D1
-database and R2 bucket, so it never touches production. M-Pesa runs in mock mode, and every response
-carries `X-Robots-Tag: noindex` so the made-up listings stay out of search results. The demo logins
-are the ones in the table above.
+database and R2 bucket, so it never touches production. M-Pesa runs in mock mode, so tenants pay
+viewing fees with the **Simulate payment** button, and every response carries
+`X-Robots-Tag: noindex` so the made-up listings stay out of search results. The demo logins are the
+ones in the table above.
 
 ```powershell
 pnpm run deploy:demo   # deploy the current code to the demo

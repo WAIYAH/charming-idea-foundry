@@ -127,6 +127,9 @@ export const disputeSchema = z.object({
   reason: z.string().trim().min(10, "Tell us what went wrong (10+ characters).").max(1000),
 });
 
+/** What the tenant "does" on the simulated M-Pesa prompt (mock mode only). */
+export const simulatePaymentSchema = z.object({ outcome: z.enum(["paid", "cancelled"]) });
+
 export const inquirySchema = z.object({
   name: z.string().trim().min(2, "Enter your name.").max(80),
   phone: phoneSchema,
