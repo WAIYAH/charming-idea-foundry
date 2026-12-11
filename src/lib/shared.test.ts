@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { PropertyDetail } from "./domain";
-import { formatKes, formatPhone, formatRent, normalizeKenyanPhone } from "./format";
+import { isUpcomingTour } from "./dashboard-queries";
+import { canOpenLandlordSection } from "./dashboard-sections";
+import type { PropertyDetail, TourView } from "./domain";
+import { formatKes, formatPhone, formatRent, initials, normalizeKenyanPhone } from "./format";
 import { propertyFaqs, propertyJsonLd, toJsonLdScript } from "./seo";
 import { propertyFiltersSchema, registerSchema } from "./validation";
 
@@ -132,5 +134,30 @@ describe("JSON-LD", () => {
       propertyFaqs({ ...listing, viewingFeeKes: 0 }).find((f) => f.question.includes("viewing fee"))
         ?.answer,
     ).toMatch(/free/);
+  });
+});
+
+describe("dashboard helpers", () => {
+  it("builds avatar initials from the first and last names", () => {
+    expect(initials("Mercy Wanjiku")).toBe("MW");
+    expect(initials("  joyline  akinyi  muthoni ")).toBe("JM");
+    expect(initials("Kevin")).toBe("K");
+  });
+
+  it("treats only future pending or confirmed tours as upcoming", () => {
+    const now = Date.parse("2026-12-11T09:00:00Z");
+    const tour = (status: TourView["status"], scheduledAt: string) =>
+      ({ status, scheduledAt }) as TourView;
+    expect(isUpcomingTour(tour("confirmed", "2026-12-12T09:00:00Z"), now)).toBe(true);
+    expect(isUpcomingTour(tour("pending", "2026-12-12T09:00:00Z"), now)).toBe(true);
+    expect(isUpcomingTour(tour("confirmed", "2026-12-10T09:00:00Z"), now)).toBe(false);
+    expect(isUpcomingTour(tour("cancelled", "2026-12-12T09:00:00Z"), now)).toBe(false);
+  });
+
+  it("keeps caretakers out of the landlord-only sections", () => {
+    expect(canOpenLandlordSection(false, "tours")).toBe(true);
+    expect(canOpenLandlordSection(false, "money")).toBe(false);
+    expect(canOpenLandlordSection(false, "caretakers")).toBe(false);
+    expect(canOpenLandlordSection(true, "money")).toBe(true);
   });
 });

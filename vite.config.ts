@@ -8,11 +8,15 @@ import { defineConfig } from "vite";
 // Otherwise Vite discovers them mid-session, re-optimizes and reloads, and pages loaded
 // before the reload mix two React builds ("Invalid hook call"). Dev-only; builds are unaffected.
 const LAZY_DEPS = [
+  "@radix-ui/react-avatar",
   "@radix-ui/react-dialog",
+  "@radix-ui/react-dropdown-menu",
   "@radix-ui/react-progress",
+  "@radix-ui/react-separator",
   "@radix-ui/react-slot",
   "@radix-ui/react-switch",
   "@radix-ui/react-tabs",
+  "@radix-ui/react-tooltip",
   "@tanstack/react-query",
   "class-variance-authority",
   "clsx",

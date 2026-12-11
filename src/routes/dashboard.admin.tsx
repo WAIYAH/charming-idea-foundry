@@ -1,18 +1,16 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { ModerationPanel } from "@/components/admin/moderation-panel";
 import { ReportsPanel } from "@/components/admin/reports-panel";
 import { PageHeading } from "@/components/common";
 import { FinancePanel } from "@/components/dashboard/finance-panel";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ADMIN_SECTIONS, type AdminSection } from "@/lib/dashboard-sections";
 import { privateHead } from "@/lib/head";
 import { dashboardPath } from "@/lib/session";
 
-const TABS = ["reports", "moderation", "finance"] as const;
-
 export const Route = createFileRoute("/dashboard/admin")({
-  validateSearch: z.object({ tab: z.enum(TABS).optional().catch(undefined) }),
+  validateSearch: z.object({ tab: z.enum(ADMIN_SECTIONS).optional().catch(undefined) }),
   beforeLoad: ({ context }) => {
     if (context.user.role !== "admin") throw redirect({ to: dashboardPath(context.user.role) });
   },
@@ -20,38 +18,47 @@ export const Route = createFileRoute("/dashboard/admin")({
   component: AdminDashboard,
 });
 
+const HEADINGS: Record<AdminSection, { title: string; body: string }> = {
+  overview: {
+    title: "Platform overview",
+    body: "Trust, money and demand around the University of Embu.",
+  },
+  disputes: {
+    title: "Fee disputes",
+    body: "Viewing fees a house hunter disputed after a tour. Release or refund each one.",
+  },
+  verify: {
+    title: "Verify accounts",
+    body: "Landlords and caretakers waiting for an ID or ownership check.",
+  },
+  review: {
+    title: "Listing review",
+    body: "Listings from unverified landlords wait here before going live.",
+  },
+  reported: {
+    title: "Reported listings",
+    body: "Listings house hunters flagged as fake, a scam, already taken or wrongly priced.",
+  },
+  ledger: {
+    title: "Escrow ledger",
+    body: "Every viewing fee held, released or refunded, with platform revenue.",
+  },
+};
+
 function AdminDashboard() {
-  const { tab = "reports" } = Route.useSearch();
-  const navigate = useNavigate({ from: "/dashboard/admin" });
+  const { tab: section = "overview" } = Route.useSearch();
+  const heading = HEADINGS[section];
 
   return (
     <div className="space-y-6">
-      <PageHeading
-        eyebrow="Admin, finance & reports"
-        title="Platform overview"
-        description="Trust, money and demand around the University of Embu."
-      />
-      <Tabs
-        value={tab}
-        onValueChange={(value) =>
-          void navigate({ search: { tab: value as (typeof TABS)[number] }, replace: true })
-        }
-      >
-        <TabsList>
-          <TabsTrigger value="reports">Reports</TabsTrigger>
-          <TabsTrigger value="moderation">Moderation</TabsTrigger>
-          <TabsTrigger value="finance">Escrow ledger</TabsTrigger>
-        </TabsList>
-        <TabsContent value="reports" className="mt-4">
-          <ReportsPanel />
-        </TabsContent>
-        <TabsContent value="moderation" className="mt-4">
-          <ModerationPanel />
-        </TabsContent>
-        <TabsContent value="finance" className="mt-4">
-          <FinancePanel />
-        </TabsContent>
-      </Tabs>
+      <PageHeading title={heading.title} description={heading.body} />
+      {section === "overview" ? (
+        <ReportsPanel />
+      ) : section === "ledger" ? (
+        <FinancePanel />
+      ) : (
+        <ModerationPanel section={section} />
+      )}
     </div>
   );
 }

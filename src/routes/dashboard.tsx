@@ -1,56 +1,39 @@
-import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
-import { ExternalLink, LogOut } from "lucide-react";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
-import { Logo } from "@/components/site/site-header";
-import { Button } from "@/components/ui/button";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
+import { useDashboardNav } from "@/components/dashboard/use-dashboard-nav";
+import { CreditsBar } from "@/components/site/credits-bar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import { privateHead } from "@/lib/head";
-import { useLogout } from "@/lib/session";
-
-const ROLE_LABELS = {
-  tenant: "House hunter",
-  landlord: "Landlord",
-  caretaker: "Caretaker",
-  admin: "Admin",
-} as const;
+import { readSidebarOpen } from "@/lib/sidebar-state";
 
 /** Every /dashboard page requires a session; each child route then checks the role. */
 export const Route = createFileRoute("/dashboard")({
   beforeLoad: ({ context, location }) => {
     if (!context.user) throw redirect({ to: "/login", search: { redirect: location.href } });
-    return { user: context.user };
+    return { user: context.user, sidebarOpen: readSidebarOpen() };
   },
   head: () => privateHead("Dashboard"),
   component: DashboardLayout,
 });
 
 function DashboardLayout() {
-  const { user } = Route.useRouteContext();
-  const logout = useLogout();
+  const { user, sidebarOpen } = Route.useRouteContext();
+  const nav = useDashboardNav(user);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <Logo />
-          <span className="rounded-full bg-emerald-soft px-2.5 py-1 text-xs font-bold text-primary-strong">
-            {ROLE_LABELS[user.role]}
-          </span>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <span className="hidden text-sm font-semibold md:inline">{user.fullName}</span>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/">
-                <ExternalLink /> <span className="hidden sm:inline">View site</span>
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => void logout()}>
-              <LogOut /> <span className="hidden sm:inline">Log out</span>
-            </Button>
-          </div>
-        </div>
-      </header>
-      <main id="main" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <Outlet />
-      </main>
-    </div>
+    <SidebarProvider defaultOpen={sidebarOpen}>
+      <DashboardSidebar user={user} nav={nav} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <DashboardHeader user={user} nav={nav} />
+        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <Outlet />
+        </main>
+        <footer className="border-t border-border">
+          <CreditsBar className="max-w-6xl lg:px-8" />
+        </footer>
+      </div>
+    </SidebarProvider>
   );
 }

@@ -119,7 +119,7 @@ export function ReportsPanel() {
         />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-2">
         <figure className="rounded-2xl border border-border bg-card p-5">
           <figcaption>
             <h2 className="font-display text-lg font-bold">Searches by area, last 30 days</h2>

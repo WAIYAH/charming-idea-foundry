@@ -49,6 +49,19 @@ export function PageHeading({
   );
 }
 
+export const textLinkClass =
+  "text-sm font-semibold text-primary-strong underline-offset-4 hover:underline focus-visible:underline";
+
+/** Heading for a block inside a page, with an optional link or action on the right. */
+export function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="font-display text-lg font-bold">{title}</h2>
+      {action}
+    </div>
+  );
+}
+
 /** Stat tile: label, value (proportional figures), optional note. */
 export function StatTile({
   label,

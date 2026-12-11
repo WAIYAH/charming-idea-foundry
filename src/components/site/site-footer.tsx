@@ -3,6 +3,7 @@ import { ShieldCheck } from "lucide-react";
 
 import { NEIGHBORHOODS } from "@/lib/neighborhoods";
 
+import { CreditsBar } from "./credits-bar";
 import { Logo } from "./site-header";
 
 export function SiteFooter() {
@@ -76,9 +77,9 @@ export function SiteFooter() {
           </ul>
         </nav>
       </div>
-      <p className="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} CribLink Embu · Embu County, Kenya
-      </p>
+      <div className="border-t border-border">
+        <CreditsBar className="max-w-7xl" />
+      </div>
     </footer>
   );
 }

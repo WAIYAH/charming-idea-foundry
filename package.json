@@ -1,6 +1,7 @@
 {
   "name": "criblink-embu",
   "private": true,
+  "author": "Nakola Expert Systems (https://nakolaexpertsystems.com/)",
   "sideEffects": false,
   "type": "module",
   "scripts": {
