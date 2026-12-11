@@ -18,6 +18,9 @@
     "db:migrate:local": "wrangler d1 migrations apply uoem-cribs-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply uoem-cribs-db --remote",
     "db:seed:local": "wrangler d1 execute uoem-cribs-db --local --file seeds/0002_seed_embu.sql",
+    "deploy:demo": "node scripts/deploy-demo.mjs",
+    "db:migrate:demo": "wrangler d1 migrations apply uoem-cribs-demo-db --remote --env demo",
+    "db:seed:demo": "wrangler d1 execute uoem-cribs-demo-db --remote --env demo --file seeds/0002_seed_embu.sql",
     "smoke:api": "node scripts/smoke-api.mjs"
   },
   "dependencies": {

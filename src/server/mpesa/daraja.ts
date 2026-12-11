@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { mpesaMode, type MpesaMode } from "../config";
+import { darajaSecret, mpesaMode, type MpesaMode } from "../config";
 
 // Safaricom Daraja: OAuth + Lipa Na M-Pesa Online (STK Push).
 // Docs: https://developer.safaricom.co.ke — sandbox first; production needs Go-Live approval.
@@ -35,7 +35,7 @@ async function accessToken(env: Env, mode: Exclude<MpesaMode, "mock">): Promise<
     `${BASE_URL[mode]}/oauth/v1/generate?grant_type=client_credentials`,
     {
       headers: {
-        Authorization: `Basic ${btoa(`${env.MPESA_CONSUMER_KEY}:${env.MPESA_CONSUMER_SECRET}`)}`,
+        Authorization: `Basic ${btoa(`${darajaSecret(env, "MPESA_CONSUMER_KEY")}:${darajaSecret(env, "MPESA_CONSUMER_SECRET")}`)}`,
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     },
@@ -77,14 +77,13 @@ const stkResponseSchema = z.object({
 export async function sendStkPush(env: Env, request: StkPushRequest): Promise<StkPushResult> {
   const mode = mpesaMode(env);
   if (mode === "mock") {
-    // Offline development: nothing is sent. Complete the payment with
-    // scripts/simulate-mpesa-callback.mjs.
+    // Local development and the client demo: nothing is sent. The tenant completes the payment
+    // with the "Simulate payment" buttons (or scripts/simulate-mpesa-callback.mjs).
     const id = crypto.randomUUID().slice(0, 8);
     return {
       checkoutRequestId: `ws_CO_MOCK_${id}`,
       merchantRequestId: `mock-${id}`,
-      customerMessage:
-        "Mock mode: no prompt was sent. Use the callback simulator to complete payment.",
+      customerMessage: "Payments are simulated on this site, so no prompt was sent to your phone.",
     };
   }
 
@@ -97,7 +96,7 @@ export async function sendStkPush(env: Env, request: StkPushRequest): Promise<St
     },
     body: JSON.stringify({
       BusinessShortCode: env.MPESA_SHORTCODE,
-      Password: darajaPassword(env.MPESA_SHORTCODE, env.MPESA_PASSKEY, timestamp),
+      Password: darajaPassword(env.MPESA_SHORTCODE, darajaSecret(env, "MPESA_PASSKEY"), timestamp),
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
       Amount: request.amountKes,
@@ -169,4 +168,36 @@ export function parseStkCallback(body: unknown): StkCallbackResult | null {
     receipt: item("MpesaReceiptNumber")?.toString() ?? null,
     phone: item("PhoneNumber")?.toString() ?? null,
   };
+}
+
+/**
+ * The callback Safaricom would send once the tenant accepts (paid) or cancels the prompt on
+ * their phone. Mock mode feeds it to the normal callback handler, so every ledger check applies.
+ */
+export function simulatedStkCallback(input: {
+  checkoutRequestId: string;
+  amountKes: number;
+  phone: string;
+  paid: boolean;
+}) {
+  const id = crypto.randomUUID().replace(/-/g, "").toUpperCase();
+  const stkCallback = {
+    MerchantRequestID: `sim-${id.slice(0, 8)}`,
+    CheckoutRequestID: input.checkoutRequestId,
+    ResultCode: input.paid ? 0 : 1032,
+    ResultDesc: input.paid
+      ? "The service request is processed successfully."
+      : "Request cancelled by user",
+    ...(input.paid && {
+      CallbackMetadata: {
+        Item: [
+          { Name: "Amount", Value: input.amountKes },
+          { Name: "MpesaReceiptNumber", Value: `SIM${id.slice(8, 15)}` },
+          { Name: "TransactionDate", Value: Number(darajaTimestamp()) },
+          { Name: "PhoneNumber", Value: Number(input.phone) },
+        ],
+      },
+    }),
+  };
+  return { Body: { stkCallback } };
 }

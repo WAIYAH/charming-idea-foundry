@@ -1,6 +1,11 @@
 import { Hono } from "hono";
 
-import { disputeSchema, tourBookingSchema, tourUpdateSchema } from "@/lib/validation";
+import {
+  disputeSchema,
+  simulatePaymentSchema,
+  tourBookingSchema,
+  tourUpdateSchema,
+} from "@/lib/validation";
 
 import { getTourAccess, getTourView, listTours, type TourScope } from "../../db/tours";
 import { forbidden, notFound, parseJson } from "../../http";
@@ -9,6 +14,7 @@ import {
   disputeTourFee,
   handleStkCallback,
   releaseTourFee,
+  simulateTourPayment,
   updateTour,
 } from "../../services/tours";
 import { safeEqual } from "../../util";
@@ -65,6 +71,13 @@ export const tourRoutes = new Hono<AppBindings>()
     const tenant = requireRole(c, "tenant");
     const { reason } = await parseJson(c, disputeSchema);
     return c.json(await disputeTourFee(c.env.DB, tenant, c.req.param("id"), reason));
+  })
+
+  // 404 unless MPESA_ENV is mock (local development and the client demo).
+  .post("/:id/simulate-payment", async (c) => {
+    const tenant = requireRole(c, "tenant");
+    const { outcome } = await parseJson(c, simulatePaymentSchema);
+    return c.json(await simulateTourPayment(c.env, tenant, c.req.param("id"), outcome === "paid"));
   });
 
 /** Safaricom Daraja STK Push results, mounted at /api/mpesa. */

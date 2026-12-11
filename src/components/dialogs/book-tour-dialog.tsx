@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { controlClass, Field, NativeSelect } from "@/components/common";
+import { SimulatePaymentButtons } from "@/components/simulate-payment";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,12 +36,19 @@ function todayInNairobi(): string {
 
 type Phase =
   | { kind: "form" }
-  | { kind: "paying"; tourId: string; message: string }
+  | { kind: "paying"; tourId: string; message: string; simulated: boolean }
   | { kind: "done"; paid: boolean }
   | { kind: "failed" };
 
 const POLL_MS = 3000;
 const POLL_LIMIT = 60; // three minutes: Daraja prompts expire after about a minute
+
+/** The phase once M-Pesa has answered, or null while the fee is still pending. */
+function settledPhase(tour: TourView): Phase | null {
+  if (tour.escrow?.status === "held") return { kind: "done", paid: true };
+  if (tour.escrow?.status === "failed") return { kind: "failed" };
+  return null;
+}
 
 export function BookTourDialog({
   property,
@@ -71,9 +79,8 @@ export function BookTourDialog({
     const timer = window.setInterval(async () => {
       tries++;
       try {
-        const tour = await apiFetch<TourView>(`/api/tours/${phase.tourId}`);
-        if (tour.escrow?.status === "held") setPhase({ kind: "done", paid: true });
-        else if (tour.escrow?.status === "failed") setPhase({ kind: "failed" });
+        const next = settledPhase(await apiFetch<TourView>(`/api/tours/${phase.tourId}`));
+        if (next) setPhase(next);
       } catch {
         // Keep waiting; a dropped request shouldn't end the flow.
       }
@@ -96,7 +103,7 @@ export function BookTourDialog({
     try {
       const result = await apiFetch<{
         tour: TourView;
-        payment: { required: boolean; message: string };
+        payment: { required: boolean; simulated: boolean; message: string };
       }>("/api/tours", {
         json: {
           propertyId: property.id,
@@ -106,7 +113,12 @@ export function BookTourDialog({
         },
       });
       if (result.payment.required) {
-        setPhase({ kind: "paying", tourId: result.tour.id, message: result.payment.message });
+        setPhase({
+          kind: "paying",
+          tourId: result.tour.id,
+          message: result.payment.message,
+          simulated: result.payment.simulated,
+        });
       } else {
         setPhase({ kind: "done", paid: false });
       }
@@ -149,12 +161,24 @@ export function BookTourDialog({
             Tours are booked from a house-hunter account. You're logged in as a {user.role}.
           </p>
         ) : phase.kind === "paying" ? (
-          <div role="status" aria-live="polite" className="space-y-3 text-sm">
-            <p className="flex items-center gap-2 font-semibold">
-              <Loader2 aria-hidden className="size-4 animate-spin text-primary" /> Waiting for
-              M-Pesa…
-            </p>
-            <p className="text-muted-foreground">{phase.message}</p>
+          <div className="space-y-3 text-sm">
+            <div role="status" aria-live="polite" className="space-y-3">
+              <p className="flex items-center gap-2 font-semibold">
+                <Loader2 aria-hidden className="size-4 animate-spin text-primary" /> Waiting for
+                M-Pesa…
+              </p>
+              <p className="text-muted-foreground">{phase.message}</p>
+            </div>
+            {phase.simulated ? (
+              <SimulatePaymentButtons
+                tourId={phase.tourId}
+                amountKes={property.viewingFeeKes}
+                onSettled={(tour) => {
+                  const next = settledPhase(tour);
+                  if (next) setPhase(next);
+                }}
+              />
+            ) : null}
           </div>
         ) : phase.kind === "done" ? (
           <div role="status" aria-live="polite" className="space-y-3 text-sm">

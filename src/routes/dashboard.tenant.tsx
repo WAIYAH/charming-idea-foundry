@@ -93,7 +93,12 @@ function TenantDashboard() {
       ) : section === "overview" ? (
         <Overview data={query.data} onChanged={refresh} onToggleSave={toggle} />
       ) : section === "tours" ? (
-        <ToursList tours={query.data.tours} viewer="tenant" onChanged={refresh} />
+        <ToursList
+          tours={query.data.tours}
+          viewer="tenant"
+          simulatePayments={query.data.paymentsSimulated}
+          onChanged={refresh}
+        />
       ) : section === "saved" ? (
         <SavedCribs saved={query.data.saved} onToggleSave={toggle} />
       ) : (
@@ -159,7 +164,12 @@ function Overview({
           }
         />
         {upcoming.length ? (
-          <ToursList tours={upcoming.slice(0, 3)} viewer="tenant" onChanged={onChanged} />
+          <ToursList
+            tours={upcoming.slice(0, 3)}
+            viewer="tenant"
+            simulatePayments={data.paymentsSimulated}
+            onChanged={onChanged}
+          />
         ) : (
           <EmptyState
             title="No upcoming tours"

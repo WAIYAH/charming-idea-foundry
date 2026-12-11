@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { api } from "./server/api/app";
+import { searchIndexingAllowed } from "./server/config";
 import { runScheduledJobs } from "./server/jobs";
 
 type StartHandler = {
@@ -37,12 +38,13 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
 };
 
-function withSecurityHeaders(response: Response): Response {
+function withSecurityHeaders(response: Response, env: Env): Response {
   // Responses from other handlers can have immutable headers; copy before editing.
   const secured = new Response(response.body, response);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     if (!secured.headers.has(name)) secured.headers.set(name, value);
   }
+  if (!searchIndexingAllowed(env)) secured.headers.set("X-Robots-Tag", "noindex, nofollow");
   return secured;
 }
 
@@ -82,12 +84,12 @@ function errorPageResponse(): Response {
 export default {
   async fetch(request, env, ctx) {
     if (isApiPath(new URL(request.url).pathname)) {
-      return withSecurityHeaders(await api.fetch(request, env, ctx));
+      return withSecurityHeaders(await api.fetch(request, env, ctx), env);
     }
     try {
       const handler = await getStartHandler();
       const response = await handler.fetch(request, env, ctx);
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response));
+      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), env);
     } catch (error) {
       console.error(error);
       return errorPageResponse();

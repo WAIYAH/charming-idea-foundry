@@ -261,6 +261,8 @@ export type TenantOverview = {
   saved: PropertySummary[];
   tours: TourView[];
   requests: MyHousingRequest[];
+  /** Mock M-Pesa (local development, client demo): unpaid tours get "Simulate payment". */
+  paymentsSimulated: boolean;
 };
 
 export type LandlordOverview = {

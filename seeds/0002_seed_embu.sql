@@ -1,8 +1,9 @@
--- CribLink Embu — LOCAL DEMO DATA. Never run this with --remote.
+-- CribLink Embu — DEMO DATA. Never load it into the production database (uoem-cribs-db --remote).
 --
---   pnpm db:migrate:local && pnpm db:seed:local
+--   pnpm db:migrate:local && pnpm db:seed:local   # your machine
+--   pnpm db:migrate:demo && pnpm db:seed:demo     # the hosted client demo (its own database)
 --
--- It wipes the local tables first so it can be re-run to reset the demo.
+-- It wipes the tables first so it can be re-run to reset the demo.
 -- Every demo account uses the password  CribDemo#2026  (hash made by scripts/hash-password.mjs).
 -- Phone numbers are placeholders; photos/video are stock media hosted on Unsplash/Pexels,
 -- so their r2_key is NULL. Dates are relative to the moment the seed runs, so "upcoming"
