@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { hashPassword, MAX_ITERATIONS, verifyPassword } from "./auth/password";
+import { searchIndexingAllowed } from "./config";
 import { escapeLike, makeSlug, safeEqual } from "./util";
 
 describe("passwords", () => {
@@ -40,5 +41,13 @@ describe("helpers", () => {
     expect(safeEqual("abc", "abd")).toBe(false);
     expect(safeEqual("abc", "abcd")).toBe(false);
     expect(safeEqual("", "")).toBe(true);
+  });
+});
+
+describe("search indexing", () => {
+  it("is turned off only by an explicit false", () => {
+    expect(searchIndexingAllowed({ ALLOW_INDEXING: "false" })).toBe(false);
+    expect(searchIndexingAllowed({ ALLOW_INDEXING: "true" })).toBe(true);
+    expect(searchIndexingAllowed({ ALLOW_INDEXING: "" })).toBe(true);
   });
 });

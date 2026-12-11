@@ -24,6 +24,25 @@ export function publicBaseUrl(env: Env, requestUrl: string): string {
   return (configured || new URL(requestUrl).origin).replace(/\/+$/, "");
 }
 
+/**
+ * Only an explicit "false" turns indexing off (the demo holds made-up listings), so a missing
+ * value can never hide the production site from search engines.
+ */
+export function searchIndexingAllowed(env: Pick<Env, "ALLOW_INDEXING">): boolean {
+  return env.ALLOW_INDEXING !== "false";
+}
+
+type DarajaSecretName = "MPESA_CONSUMER_KEY" | "MPESA_CONSUMER_SECRET" | "MPESA_PASSKEY";
+
+/** Daraja credentials: required in sandbox and production, absent in the mock-mode demo. */
+export function darajaSecret(env: Env, name: DarajaSecretName): string {
+  const value = env[name];
+  if (!value) {
+    throw new Error(`${name} is not set (needed when MPESA_ENV is sandbox or production)`);
+  }
+  return value;
+}
+
 export function jwtSecret(env: Env): string {
   if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
     throw new Error("JWT_SECRET is missing or shorter than 32 characters");

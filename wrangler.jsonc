@@ -32,6 +32,8 @@
     // 174379 is Safaricom's public sandbox Paybill.
     "MPESA_SHORTCODE": "174379",
     "PLATFORM_FEE_PERCENT": "10",
+    // "false" adds X-Robots-Tag: noindex to every response (the demo below uses it).
+    "ALLOW_INDEXING": "true",
   },
 
   // Values are set with `wrangler secret put <NAME>` (production) or .dev.vars (local),
@@ -48,4 +50,32 @@
 
   // Hourly: release viewing fees held for 48 h after a completed, undisputed tour.
   "triggers": { "crons": ["0 * * * *"] },
+
+  // Client demo at https://embuhousehunting.nakolaexpertsystems.com (`pnpm run deploy:demo`).
+  // It has its own Worker, D1 and R2, holds the demo seed, uses mock M-Pesa and is hidden from
+  // search engines. Named environments don't inherit vars, bindings or secrets, so they're repeated.
+  "env": {
+    "demo": {
+      "name": "criblink-embu-demo",
+      "routes": [{ "pattern": "embuhousehunting.nakolaexpertsystems.com", "custom_domain": true }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "uoem-cribs-demo-db",
+          "database_id": "f4c8aeb3-4b70-4f98-b4ae-b493b03ef286",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "uoem-cribs-demo-media" }],
+      "vars": {
+        "PUBLIC_BASE_URL": "https://embuhousehunting.nakolaexpertsystems.com",
+        "MPESA_ENV": "mock",
+        "MPESA_SHORTCODE": "174379",
+        "PLATFORM_FEE_PERCENT": "10",
+        "ALLOW_INDEXING": "false",
+      },
+      // Mock M-Pesa never calls Daraja, so the demo needs only these two.
+      "secrets": { "required": ["JWT_SECRET", "MPESA_CALLBACK_SECRET"] },
+    },
+  },
 }

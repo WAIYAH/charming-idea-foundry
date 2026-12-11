@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { mpesaMode, type MpesaMode } from "../config";
+import { darajaSecret, mpesaMode, type MpesaMode } from "../config";
 
 // Safaricom Daraja: OAuth + Lipa Na M-Pesa Online (STK Push).
 // Docs: https://developer.safaricom.co.ke — sandbox first; production needs Go-Live approval.
@@ -35,7 +35,7 @@ async function accessToken(env: Env, mode: Exclude<MpesaMode, "mock">): Promise<
     `${BASE_URL[mode]}/oauth/v1/generate?grant_type=client_credentials`,
     {
       headers: {
-        Authorization: `Basic ${btoa(`${env.MPESA_CONSUMER_KEY}:${env.MPESA_CONSUMER_SECRET}`)}`,
+        Authorization: `Basic ${btoa(`${darajaSecret(env, "MPESA_CONSUMER_KEY")}:${darajaSecret(env, "MPESA_CONSUMER_SECRET")}`)}`,
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     },
@@ -97,7 +97,7 @@ export async function sendStkPush(env: Env, request: StkPushRequest): Promise<St
     },
     body: JSON.stringify({
       BusinessShortCode: env.MPESA_SHORTCODE,
-      Password: darajaPassword(env.MPESA_SHORTCODE, env.MPESA_PASSKEY, timestamp),
+      Password: darajaPassword(env.MPESA_SHORTCODE, darajaSecret(env, "MPESA_PASSKEY"), timestamp),
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
       Amount: request.amountKes,
